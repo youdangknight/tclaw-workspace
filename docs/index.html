@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TCLaw 行动工作台 · 一期评审</title>
+  <link rel="stylesheet" href="review.css">
+  <script src="versions.js" defer></script>
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <p class="product">TCLaw 行动工作台</p>
+      <h1>一期评审</h1>
+    </div>
+    <div class="release-controls">
+      <label for="release-select">版本</label>
+      <select id="release-select"></select>
+      <details class="release-notes">
+        <summary>变更记录</summary>
+        <div id="release-history"></div>
+      </details>
+    </div>
+  </header>
+  <div class="mobile-panes" aria-label="评审视图">
+    <button type="button" data-pane="prototype" aria-pressed="true">原型</button>
+    <button type="button" data-pane="documents" aria-pressed="false">需求</button>
+  </div>
+  <main class="review" id="review" data-active-pane="prototype">
+    <section class="panel prototype-panel" aria-label="交互原型">
+      <header class="panel-bar">
+        <h2>交互原型</h2>
+        <a href="#" id="open-prototype" target="_blank" rel="noopener">新窗口打开</a>
+      </header>
+      <iframe id="prototype-frame" title="行动工作台交互原型"></iframe>
+    </section>
+    <section class="panel documents-panel" aria-label="需求文档">
+      <header class="panel-bar doc-bar">
+        <div class="doc-tabs" aria-label="文档类型">
+          <button type="button" data-document="prd" aria-pressed="true">PRD</button>
+          <button type="button" data-document="tasks" aria-pressed="false">研发任务</button>
+        </div>
+        <a href="#" id="open-document" target="_blank" rel="noopener">新窗口打开</a>
+      </header>
+      <div class="annotations" id="annotations" aria-label="原型批注">
+        <p>点击批注定位原型</p>
+        <div class="annotation-actions">
+          <button type="button" data-annotation="workbench">工作台入口</button>
+          <button type="button" data-annotation="work-log">工作记录</button>
+          <button type="button" data-annotation="add-todo">添加待办</button>
+          <button type="button" data-annotation="join-chat">加入对话</button>
+        </div>
+        <p id="annotation-feedback" role="status" hidden></p>
+      </div>
+      <iframe id="document-frame" title="行动工作台 PRD"></iframe>
+    </section>
+  </main>
+  <noscript><p>请启用 JavaScript 以切换版本并查看评审页面。</p></noscript>
+</body>
+</html>
