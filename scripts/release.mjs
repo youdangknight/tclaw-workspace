@@ -69,7 +69,9 @@ function decoratePrototype(html) {
   if (!html.includes("</body>")) throw new Error("原型文件缺少 body 结束标签。");
   return html
     .replaceAll("tclaw-feed-scenes-v2", "tclaw-review-records-" + version)
+    .replaceAll("tclaw-action-wb-v3", "tclaw-review-records-" + version)
     .replaceAll("tclaw-workspace-nav-v1", "tclaw-review-settings-" + version)
+    .replaceAll("tclaw-workspace-nav-v3", "tclaw-review-settings-" + version)
     .replace("</body>", '<script src="prototype-bridge.js"></script></body>');
 }
 
