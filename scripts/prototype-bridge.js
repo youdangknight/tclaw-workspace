@@ -1,12 +1,14 @@
 "use strict";
 
 (() => {
-  const entry = '#navigation [data-action="daily"]';
+  const entry = '#side-nav [data-action="daily"]';
   const targets = {
     workbench: entry,
     "work-log": '#full-feed [data-action="work-log"]',
-    "add-todo": '#full-feed [data-action="add"]',
-    "join-chat": '#full-feed [data-action="context"]',
+    "add-todo": '[data-action="add"]',
+    "join-chat": '[data-action="context"]',
+    "customize-nav": '#full-feed [data-action="workspace-settings"]',
+    "float-widget": "#float-widget",
   };
   const visible = element => Boolean(element && element.getClientRects().length);
   const parentOrigin = location.protocol === "file:" ? "null" : location.origin;
@@ -16,7 +18,7 @@
   const style = document.createElement("style");
   style.textContent = ".prd-highlight { outline: 3px solid #2970bf !important; outline-offset: 2px; }";
   if (window.parent !== window) {
-    style.textContent += "#full-feed { min-width: 0; } .full-feed .filterline { flex-wrap: wrap; } .full-feed .workbench-row { flex-wrap: wrap; }";
+    style.textContent += "#full-feed { min-width: 0; } .toolbar { flex-wrap: wrap; } .wb-tabs { flex-wrap: wrap; }";
   }
   document.head.append(style);
 
@@ -26,11 +28,23 @@
     if (!Object.hasOwn(targets, anchor)) return;
     const selector = targets[anchor];
     let target = Array.from(document.querySelectorAll(selector)).find(visible);
+
     if (!target && anchor !== "workbench") {
-      document.querySelector(entry)?.click();
-      if (anchor === "add-todo") document.querySelector('#full-feed [data-action="tab"][data-value="todo"]')?.click();
-      target = Array.from(document.querySelectorAll(selector)).find(visible);
+      if (anchor === "float-widget") {
+        document.querySelector('#feed-toggle[data-action="toggle-feed"]')?.click();
+        // ensure drawer closed so float shows
+        const drawer = document.getElementById("drawer");
+        if (drawer && !drawer.hidden) document.querySelector('[data-action="toggle-feed"]')?.click();
+      } else {
+        document.querySelector(entry)?.click();
+      }
+      if (anchor === "add-todo") {
+        target = Array.from(document.querySelectorAll(selector)).find(visible);
+      } else {
+        target = Array.from(document.querySelectorAll(selector)).find(visible);
+      }
     }
+
     highlighted?.classList.remove("prd-highlight");
     highlighted = target;
     if (target) {

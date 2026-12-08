@@ -19,6 +19,8 @@ const annotations = {
   "work-log": "design-log",
   "add-todo": "design-list",
   "join-chat": "review-dialogue",
+  "customize-nav": "design-nav",
+  "float-widget": "design-chat",
 };
 
 let currentRelease;
