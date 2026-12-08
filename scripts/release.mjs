@@ -1,11 +1,20 @@
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { manifestPrefix, snapshotDirectory, workspaceById, workspaces } from "./workspaces.mjs";
 
-const [version, date, ...summaryWords] = process.argv.slice(2);
+const usage = '用法：node scripts/release.mjs [--workspace 工作台] 版本号 YYYY-MM-DD "本次变更"';
+const args = process.argv.slice(2);
+let workspaceId = "action";
+if (args[0] === "--workspace") {
+  workspaceId = args[1];
+  args.splice(0, 2);
+}
+const [version, date, ...summaryWords] = args;
 const summary = summaryWords.join(" ").trim();
-if (!/^\d+\.\d+(?:\.\d+)?$/.test(version ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") || !summary) {
-  throw new Error('用法：node scripts/release.mjs 2.1 YYYY-MM-DD "本次变更"');
+const workspace = workspaceById(workspaceId);
+if (!workspace || !/^\d+\.\d+(?:\.\d+)?$/.test(version ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") || !summary) {
+  throw new Error(usage + "\n已登记工作台：" + workspaces.map(item => item.id).join("、") + "。省略 --workspace 时发布行动工作台。");
 }
 const parsedDate = new Date(date);
 if (Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== date) {
@@ -13,14 +22,9 @@ if (Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) 
 }
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const source = join(root, "source");
 const docs = join(root, "docs");
-const versions = join(docs, "versions");
 const manifest = join(docs, "versions.js");
-const destination = join(versions, version);
-const manifestPrefix = "window.PRD_RELEASES = ";
-const prdFile = "TCLaw-行动工作台-一期PRD-2.0.html";
-const prototypeFile = "TCLaw-行动工作台-定稿2.0.html";
+const destination = snapshotDirectory(docs, workspace, version);
 
 async function exists(file) {
   try {
@@ -36,7 +40,7 @@ function escapeHtml(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-function renderTasks(markdown) {
+function renderTasks(markdown, title) {
   const blocks = markdown.trim().split(/\r?\n\s*\r?\n/);
   const markup = blocks.map(block => {
     const lines = block.split(/\r?\n/);
@@ -56,7 +60,7 @@ function renderTasks(markdown) {
     }
     return "<p>" + escapeHtml(block) + "</p>";
   }).join("\n");
-  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一期研发任务</title><style>body{margin:0;padding:18px;color:#25314a;font:14px/1.65 "Microsoft YaHei UI",sans-serif}h1{font-size:20px}h2{font-size:17px;margin-top:24px}.table{overflow:auto}table{border-collapse:collapse;font-size:13px;min-width:560px}td,th{text-align:left;vertical-align:top;border:1px solid #dce5f0;padding:7px}th{background:#edf4fd}td:nth-child(1),td:nth-child(3){white-space:nowrap}</style><main>' + markup + "</main></html>";
+  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escapeHtml(title) + '</title><style>body{margin:0;padding:18px;color:#25314a;font:14px/1.65 "Microsoft YaHei UI",sans-serif}h1{font-size:20px}h2{font-size:17px;margin-top:24px}.table{overflow:auto}table{border-collapse:collapse;font-size:13px;min-width:560px}td,th{text-align:left;vertical-align:top;border:1px solid #dce5f0;padding:7px}th{background:#edf4fd}td:nth-child(1),td:nth-child(3){white-space:nowrap}</style><main>' + markup + "</main></html>";
 }
 
 function decoratePrd(prd) {
@@ -65,46 +69,102 @@ function decoratePrd(prd) {
   return prd.replace("</head>", embedded + "</head>");
 }
 
-function decoratePrototype(html) {
+function decoratePrototype(html, releaseVersion) {
   if (!html.includes("</body>")) throw new Error("原型文件缺少 body 结束标签。");
   return html
-    .replaceAll("tclaw-feed-scenes-v2", "tclaw-review-records-" + version)
-    .replaceAll("tclaw-workspace-nav-v1", "tclaw-review-settings-" + version)
+    .replaceAll("tclaw-feed-scenes-v2", "tclaw-review-records-" + releaseVersion)
+    .replaceAll("tclaw-workspace-nav-v1", "tclaw-review-settings-" + releaseVersion)
     .replace("</body>", '<script src="prototype-bridge.js"></script></body>');
 }
 
-const catalog = await exists(manifest)
-  ? JSON.parse((await readFile(manifest, "utf8")).trim().slice(manifestPrefix.length).replace(/;$/, ""))
-  : [];
-if (catalog.some(release => release.version === version) || await exists(destination)) {
+function assertFileName(name) {
+  if (typeof name !== "string" || !/^[^\\/]+$/.test(name) || name.includes("..")) {
+    throw new Error("版本文件名无效。");
+  }
+}
+
+async function snapshotFiles() {
+  if (workspace.kind === "prototype") {
+    const [prd, prototype, tasks, bridge] = await Promise.all([
+      readFile(join(root, workspace.sources.prd), "utf8"),
+      readFile(join(root, workspace.sources.prototype), "utf8"),
+      readFile(join(root, workspace.sources.tasks), "utf8"),
+      readFile(join(root, workspace.sources.bridge), "utf8"),
+    ]);
+    return [
+      [workspace.files.prd, decoratePrd(prd)],
+      [workspace.files.prototype, decoratePrototype(prototype, version)],
+      [workspace.files.tasks, renderTasks(tasks, workspace.tasksTitle)],
+      [workspace.bridgeOutput, bridge],
+    ];
+  }
+  if (workspace.kind === "design") {
+    const [design, prd, tasks] = await Promise.all([
+      readFile(join(root, workspace.sources.design)),
+      readFile(join(root, workspace.sources.prd)),
+      readFile(join(root, workspace.sources.tasks), "utf8"),
+    ]);
+    return [
+      [workspace.files.design, design],
+      [workspace.files.prd, prd],
+      [workspace.files.tasks, renderTasks(tasks, workspace.tasksTitle)],
+    ];
+  }
+  throw new Error("未知的工作台类型。");
+}
+
+function placeWorkspace(catalog) {
+  let entry = catalog.find(item => item.id === workspace.id);
+  if (!entry) {
+    entry = {
+      id: workspace.id,
+      name: workspace.name,
+      kind: workspace.kind,
+      dir: workspace.dir,
+      files: workspace.files,
+      releases: [],
+    };
+    const registryIndex = workspaces.findIndex(item => item.id === workspace.id);
+    let insertAt = catalog.length;
+    for (let index = 0; index < catalog.length; index += 1) {
+      const other = workspaces.findIndex(item => item.id === catalog[index].id);
+      if (other === -1 || other > registryIndex) {
+        insertAt = index;
+        break;
+      }
+    }
+    catalog.splice(insertAt, 0, entry);
+  }
+  entry.name = workspace.name;
+  entry.kind = workspace.kind;
+  entry.dir = workspace.dir;
+  entry.files = workspace.files;
+  return entry;
+}
+
+const raw = await exists(manifest) ? (await readFile(manifest, "utf8")).trim() : manifestPrefix + "[];";
+if (!raw.startsWith(manifestPrefix) || !raw.endsWith(";")) throw new Error("版本清单格式错误。");
+const catalog = JSON.parse(raw.slice(manifestPrefix.length, -1));
+if (!Array.isArray(catalog)) throw new Error("版本清单格式错误。");
+const entry = placeWorkspace(catalog);
+if (entry.releases.some(release => release.version === version) || await exists(destination)) {
   throw new Error("该版本已保存。请使用新的版本号。");
 }
-const [prd, prototype, tasks, bridge] = await Promise.all([
-  readFile(join(source, prdFile), "utf8"),
-  readFile(join(source, prototypeFile), "utf8"),
-  readFile(join(source, "tasks.md"), "utf8"),
-  readFile(new URL("prototype-bridge.js", import.meta.url), "utf8"),
-]);
-const prdSnapshot = decoratePrd(prd);
-const prototypeSnapshot = decoratePrototype(prototype);
-const tasksSnapshot = renderTasks(tasks);
+entry.releases.unshift({ version, date, summary });
+const outputs = await snapshotFiles();
+for (const [name] of outputs) assertFileName(name);
 
-await mkdir(versions, { recursive: true });
+await mkdir(dirname(destination), { recursive: true });
 const staging = await mkdtemp(join(root, ".release-"));
-if (dirname(staging) !== dirname(join(root, "scratch")) || dirname(destination) !== versions) {
+if (dirname(staging) !== dirname(join(root, "scratch"))) {
   throw new Error("版本目录超出评审项目。");
 }
 const snapshot = join(staging, "snapshot");
 let moved = false;
 try {
   await mkdir(snapshot);
-  await Promise.all([
-    writeFile(join(snapshot, prdFile), prdSnapshot),
-    writeFile(join(snapshot, prototypeFile), prototypeSnapshot),
-    writeFile(join(snapshot, "tasks.html"), tasksSnapshot),
-    writeFile(join(snapshot, "prototype-bridge.js"), bridge),
-    writeFile(join(staging, "versions.js"), manifestPrefix + JSON.stringify([{ version, date, summary }, ...catalog], null, 2) + ";\n"),
-  ]);
+  await Promise.all(outputs.map(([name, data]) => writeFile(join(snapshot, name), data)));
+  await writeFile(join(staging, "versions.js"), manifestPrefix + JSON.stringify(catalog, null, 2) + ";\n");
   await rename(snapshot, destination);
   moved = true;
   await rename(join(staging, "versions.js"), manifest);
@@ -115,4 +175,5 @@ try {
   await rm(staging, { recursive: true, force: true });
 }
 
-console.log("已归档 " + version + "，评审入口已指向该版本。");
+const lead = workspace.id === "action" ? "评审入口已指向该版本。" : "该工作台的最新版本已更新。";
+console.log("已归档 " + workspace.name + " " + version + "，" + lead);

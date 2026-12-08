@@ -6,7 +6,17 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../docs", import.meta.url)));
 const port = Number(process.argv[2] || 7790);
-const mime = { html: "text/html", css: "text/css", js: "text/javascript" };
+const mime = {
+  html: "text/html; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+};
 
 const server = createServer(async (request, response) => {
   try {
@@ -21,7 +31,7 @@ const server = createServer(async (request, response) => {
       response.writeHead(404).end();
       return;
     }
-    response.writeHead(200, { "Content-Type": (mime[file.split(".").at(-1)] || "application/octet-stream") + "; charset=utf-8", "Cache-Control": "no-store" });
+    response.writeHead(200, { "Content-Type": mime[file.split(".").at(-1).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" });
     createReadStream(file).pipe(response);
   } catch {
     response.writeHead(404).end();
