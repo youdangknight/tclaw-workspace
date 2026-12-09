@@ -85,6 +85,8 @@ assert.equal(index.includes("一期评审"), false, "页面仍包含「一期评
 assert.equal(review.includes("一期评审"), false);
 assert.equal(css.includes("一期评审"), false);
 assert.ok(index.includes('id="workspace-nav"'), "页面缺少工作台切换。");
+assert.ok(index.includes(">行动工作台</button>") && index.includes(">AI创作工作台</button>"), "页面头部缺少工作台切换按钮。");
+assert.ok(index.includes("review.js?v="), "页面脚本缺少缓存版本。");
 assert.ok(review.includes("PRD_WORKSPACES"));
 assert.ok(review.includes('get("w")') && review.includes('get("v")'), "旧版链接解析缺失。");
 assert.ok(review.includes('workspace.id === "action"'), "行动工作台旧链接未保留。");

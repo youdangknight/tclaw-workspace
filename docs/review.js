@@ -200,7 +200,9 @@ function openLightbox() {
   lightbox.showModal();
 }
 
+const existingWorkspaces = new Set([...workspaceNav.querySelectorAll("[data-workspace]")].map(button => button.dataset.workspace));
 for (const workspace of workspaces) {
+  if (existingWorkspaces.has(workspace.id)) continue;
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.workspace = workspace.id;

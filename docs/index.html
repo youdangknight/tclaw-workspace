@@ -4,15 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TCLaw 评审</title>
-  <link rel="stylesheet" href="review.css">
-  <script src="versions.js" defer></script>
-  <script src="review.js" defer></script>
+  <link rel="stylesheet" href="review.css?v=20261209c">
+  <script src="versions.js?v=20261209c" defer></script>
+  <script src="review.js?v=20261209c" defer></script>
 </head>
 <body>
   <header class="masthead">
     <div class="brand">
       <p class="product">TCLaw</p>
-      <nav id="workspace-nav" class="workspace-nav" aria-label="工作台"></nav>
+      <nav id="workspace-nav" class="workspace-nav" aria-label="工作台">
+        <button type="button" data-workspace="action" aria-pressed="true">行动工作台</button>
+        <button type="button" data-workspace="ai-create" aria-pressed="false">AI创作工作台</button>
+      </nav>
     </div>
     <div class="release-controls">
       <label for="release-select">版本</label>
