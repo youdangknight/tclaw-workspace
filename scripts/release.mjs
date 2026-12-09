@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { manifestPrefix, snapshotDirectory, workspaceById, workspaces } from "./workspaces.mjs";
@@ -78,7 +78,7 @@ function decoratePrototype(html, releaseVersion) {
 }
 
 function assertFileName(name) {
-  if (typeof name !== "string" || !/^[^\\/]+$/.test(name) || name.includes("..")) {
+  if (typeof name !== "string" || !/^(?:screens\/)?[^\\/]+$/.test(name) || name.includes("..")) {
     throw new Error("版本文件名无效。");
   }
 }
@@ -101,14 +101,22 @@ async function snapshotFiles() {
   if (workspace.kind === "design") {
     const [design, prd, tasks] = await Promise.all([
       readFile(join(root, workspace.sources.design)),
-      readFile(join(root, workspace.sources.prd)),
+      readFile(join(root, workspace.sources.prd), "utf8"),
       readFile(join(root, workspace.sources.tasks), "utf8"),
     ]);
-    return [
+    const outputs = [
       [workspace.files.design, design],
-      [workspace.files.prd, prd],
+      [workspace.files.prd, decoratePrd(prd)],
       [workspace.files.tasks, renderTasks(tasks, workspace.tasksTitle)],
     ];
+    if (workspace.assetDir) {
+      const assetDir = join(root, workspace.assetDir);
+      for (const name of await readdir(assetDir)) {
+        assertFileName(name);
+        outputs.push(["screens/" + name, await readFile(join(assetDir, name))]);
+      }
+    }
+    return outputs;
   }
   throw new Error("未知的工作台类型。");
 }
@@ -163,7 +171,11 @@ const snapshot = join(staging, "snapshot");
 let moved = false;
 try {
   await mkdir(snapshot);
-  await Promise.all(outputs.map(([name, data]) => writeFile(join(snapshot, name), data)));
+  await Promise.all(outputs.map(async ([name, data]) => {
+    const target = join(snapshot, name);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, data);
+  }));
   await writeFile(join(staging, "versions.js"), manifestPrefix + JSON.stringify(catalog, null, 2) + ";\n");
   await rename(snapshot, destination);
   moved = true;

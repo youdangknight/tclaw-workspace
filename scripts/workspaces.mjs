@@ -33,6 +33,7 @@ export const workspaces = [
       prd: "source/ai-create/prd.html",
       tasks: "source/ai-create/tasks.md",
     },
+    assetDir: "source/ai-create/screens",
     files: {
       design: "design.png",
       prd: "prd.html",

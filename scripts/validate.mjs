@@ -62,6 +62,18 @@ for (const key of ["prd", "tasks"]) {
   const text = await readFile(join(draftDir, ai.files[key]), "utf8");
   assert.ok(text.includes("待补充"), "0.1 的" + key + "缺少待补充说明。");
 }
+const spec = ai.releases.find(release => release.version === "0.2");
+assert.ok(spec, "AI创作工作台缺少 0.2。");
+assert.equal(spec.date, "2026-12-09");
+const specDir = join(docs, relativeSnapshot(ai, "0.2"));
+const specPrd = await readFile(join(specDir, ai.files.prd), "utf8");
+assert.ok(specPrd.includes("鲜风客厅") && specPrd.includes("做同款") && specPrd.includes("不会自动发送"), "0.2 PRD 缺少已确认的案例或做同款规则。");
+assert.ok((await readFile(join(specDir, ai.files.tasks), "utf8")).includes("待补充"), "0.2 研发任务应保持待补充。");
+for (const name of ["01-home.png", "02-hover.png", "03-case.png", "04-image-input.png", "05-video-input.png"]) {
+  const screen = await readFile(join(specDir, "screens", name));
+  assert.ok(screen.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), name + " 不是 PNG。");
+  assert.ok(screen.length > 10000, name + " 过小。");
+}
 
 for (const file of ["index.html", "review.css", "review.js"]) {
   assert.ok((await stat(join(docs, file))).size);
