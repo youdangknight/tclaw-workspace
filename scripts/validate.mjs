@@ -68,6 +68,15 @@ assert.equal(spec.date, "2026-12-09");
 const specDir = join(docs, relativeSnapshot(ai, "0.2"));
 const specPrd = await readFile(join(specDir, ai.files.prd), "utf8");
 assert.ok(specPrd.includes("鲜风客厅") && specPrd.includes("做同款") && specPrd.includes("不会自动发送"), "0.2 PRD 缺少已确认的案例或做同款规则。");
+const cases = ai.releases.find(release => release.version === "0.3");
+assert.ok(cases, "AI创作工作台缺少 0.3。");
+assert.equal(cases.date, "2026-12-09");
+const casePrd = await readFile(join(docs, relativeSnapshot(ai, "0.3"), ai.files.prd), "utf8");
+for (const text of ["客厅刚凉下来", "这周的菜都在", "夜里也能洗", "周末就看这一屏", "到家不用再等", "晚饭先开冰箱", "nano banana2", "9:16", "1:1", "3:4", "16:9", "原图", "不会自动发送"]) {
+  assert.ok(casePrd.includes(text), "0.3 PRD 缺少 " + text);
+}
+assert.equal((casePrd.match(/<dt>类型<\/dt><dd>图像<\/dd>/g) || []).length, 4, "图像案例应为 4 条。");
+assert.equal((casePrd.match(/<dt>类型<\/dt><dd>视频<\/dd>/g) || []).length, 2, "视频案例应为 2 条。");
 assert.ok((await readFile(join(specDir, ai.files.tasks), "utf8")).includes("待补充"), "0.2 研发任务应保持待补充。");
 for (const name of ["01-home.png", "02-hover.png", "03-case.png", "04-image-input.png", "05-video-input.png"]) {
   const screen = await readFile(join(specDir, "screens", name));

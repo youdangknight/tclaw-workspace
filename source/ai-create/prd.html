@@ -44,6 +44,10 @@
     .annotations li { display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 7px; margin: 5px 0 8px; }
     .rule { border-left: 3px solid #9db7db; padding: 8px 11px; margin: 10px 0; background: var(--wash); }
     .prompt { margin: 8px 0 14px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; background: #f8fbff; white-space: pre-wrap; }
+.case-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 4px; padding: 0; }
+.case-meta div { display: flex; gap: 6px; }
+.case-meta dt { color: var(--muted); }
+.case-meta dd { margin: 0; font-weight: 650; }
     .viewer { width: min(1100px, calc(100vw - 28px)); height: min(860px, calc(100dvh - 28px)); padding: 0; border: 0; border-radius: 12px; }
     .viewer::backdrop { background: #152033cc; }
     .viewer[open] { display: flex; flex-direction: column; }
@@ -99,7 +103,7 @@
           <thead><tr><th scope="col">模块</th><th scope="col">本期规则</th></tr></thead>
           <tbody>
             <tr><td>首页</td><td>标题、输入框、图像/视频切换、案例墙。</td></tr>
-            <tr><td>案例</td><td>悬停放大和「做同款」，详情弹窗，复制提示词。正式文案为 6 条家电与品牌案例。</td></tr>
+            <tr><td>案例</td><td>悬停放大和「做同款」，详情弹窗，复制提示词。正式内容是 4 条图像和 2 条视频，都是日常高频场景。</td></tr>
             <tr><td>输入框</td><td>图片模式和视频模式各自的空态、输入、高度上限、上传和参数菜单。</td></tr>
             <tr><td>做同款</td><td>卡片和弹窗两处都把提示词、模式、模型、比例、清晰度或分辨率、时长填进输入框，不会自动发送。</td></tr>
           </tbody>
@@ -269,36 +273,81 @@
 
       <section id="cases">
         <h2>八、案例内容</h2>
-        <p>案例墙和详情使用下面 6 条。前 5 条是图像，最后 1 条是视频。做同款时整行参数连同提示词一起写入输入框。</p>
+        <p>案例墙按下面顺序展示。图像和视频的数量是 4:2。图像分别用 9:16、1:1、3:4、16:9，对应种草竖图、电商主图、详情页和横版场景。视频一条 9:16 竖屏，一条 16:9 横屏。</p>
+        <p>每条都带齐详情弹窗里的内容：标题、模型、比例、清晰度或分辨率、原图、完整提示词。视频再加时长。原图展示 3 个头像，名称是案例配置，不使用真实员工姓名，也不进入作者主页。做同款写入模式、模型、比例、清晰度或分辨率、时长和提示词，不带原图作者。</p>
         <div class="table"><table>
-          <thead><tr><th scope="col">案例</th><th scope="col">模式</th><th scope="col">模型</th><th scope="col">比例</th><th scope="col">清晰度或分辨率</th><th scope="col">时长</th></tr></thead>
+          <thead><tr><th scope="col">案例</th><th scope="col">场景</th><th scope="col">模式</th><th scope="col">模型</th><th scope="col">比例</th><th scope="col">清晰度或分辨率</th><th scope="col">时长</th></tr></thead>
           <tbody>
-            <tr><td>鲜风客厅</td><td>图像</td><td>nano banana</td><td>16:9</td><td>高清 2K</td><td>—</td></tr>
-            <tr><td>鲜储一刻</td><td>图像</td><td>nano banana</td><td>3:4</td><td>高清 2K</td><td>—</td></tr>
-            <tr><td>夜静洗护</td><td>图像</td><td>nano banana</td><td>1:1</td><td>高清 2K</td><td>—</td></tr>
-            <tr><td>大屏在场</td><td>图像</td><td>谷歌 banana Pro</td><td>16:9</td><td>高清 2K</td><td>—</td></tr>
-            <tr><td>云上家园</td><td>图像</td><td>nano banana</td><td>4:3</td><td>高清 2K</td><td>—</td></tr>
-            <tr><td>开箱有光</td><td>视频</td><td>豆包 seedance-2.5</td><td>9:16</td><td>720p</td><td>5 秒</td></tr>
+            <tr><td>客厅刚凉下来</td><td>下班进门，空调已经在吹</td><td>图像</td><td>nano banana2</td><td>9:16</td><td>2K</td><td>—</td></tr>
+            <tr><td>这周的菜都在</td><td>电商主图，打开冰箱看存货</td><td>图像</td><td>nano banana2</td><td>1:1</td><td>2K</td><td>—</td></tr>
+            <tr><td>夜里也能洗</td><td>孩子睡了，洗衣机还在转</td><td>图像</td><td>nano banana2</td><td>3:4</td><td>2K</td><td>—</td></tr>
+            <tr><td>周末就看这一屏</td><td>一家人坐下来看电视</td><td>图像</td><td>nano banana2</td><td>16:9</td><td>2K</td><td>—</td></tr>
+            <tr><td>到家不用再等</td><td>进门时客厅已经凉了</td><td>视频</td><td>豆包 seedance-2.5</td><td>9:16</td><td>720p</td><td>5 秒</td></tr>
+            <tr><td>晚饭先开冰箱</td><td>做饭前取出今晚的菜</td><td>视频</td><td>豆包 seedance-2.5</td><td>16:9</td><td>1080p</td><td>5 秒</td></tr>
           </tbody>
         </table></div>
 
-        <h3>鲜风客厅</h3>
-        <p class="prompt">夏日午后的现代客厅，壁挂一台浅色 TCL 空调，出风口有细微的冷气。米白沙发、原木茶几、一盆绿植和半透窗帘，阳光从左侧进来。画面干净、真实，家电是主角，不要文字、不要水印。</p>
+        <h3>1. 客厅刚凉下来</h3>
+        <dl class="case-meta">
+          <div><dt>类型</dt><dd>图像</dd></div>
+          <div><dt>模型</dt><dd>nano banana2</dd></div>
+          <div><dt>比例</dt><dd>9:16</dd></div>
+          <div><dt>清晰度</dt><dd>2K</dd></div>
+          <div><dt>原图</dt><dd>家电内容、电商设计、产品市场</dd></div>
+        </dl>
+        <p class="prompt">竖版 9:16。夏天下午六点，普通住宅客厅。一个人拎着包刚进门，墙上的 TCL 壁挂空调已经在送风，出风口看得到气流。茶几上是钥匙和刚放下的包，沙发靠垫还有点乱。房间刚开始凉下来，不是棚拍，不要文字和水印。</p>
 
-        <h3>鲜储一刻</h3>
-        <p class="prompt">打开的 TCL 对开门冰箱，冷藏室分层放着草莓、绿叶菜和玻璃保鲜盒，灯光均匀冷白。竖版构图，冰箱居中，强调新鲜和整齐，不要文字、不要水印。</p>
+        <h3>2. 这周的菜都在</h3>
+        <dl class="case-meta">
+          <div><dt>类型</dt><dd>图像</dd></div>
+          <div><dt>模型</dt><dd>nano banana2</dd></div>
+          <div><dt>比例</dt><dd>1:1</dd></div>
+          <div><dt>清晰度</dt><dd>2K</dd></div>
+          <div><dt>原图</dt><dd>电商设计、包装视觉、产品市场</dd></div>
+        </dl>
+        <p class="prompt">方图 1:1，电商搜索主图。一台 TCL 对开门冰箱正面略侧，冷藏门打开约三十度。隔层里能看清鸡蛋、牛奶、绿叶菜和两个保鲜盒，内部灯光均匀。产品完整，背景干净。不要价格、促销角标和水印。</p>
 
-        <h3>夜静洗护</h3>
-        <p class="prompt">夜间的家务间，TCL 洗衣机面板只留一圈柔和的灯，滚筒已经停稳。门缝外是暗下来的卧室。方形构图，安静、低对比，表现夜间洗护不打扰休息，不要文字、不要水印。</p>
+        <h3>3. 夜里也能洗</h3>
+        <dl class="case-meta">
+          <div><dt>类型</dt><dd>图像</dd></div>
+          <div><dt>模型</dt><dd>nano banana2</dd></div>
+          <div><dt>比例</dt><dd>3:4</dd></div>
+          <div><dt>清晰度</dt><dd>2K</dd></div>
+          <div><dt>原图</dt><dd>家电内容、详情页设计、用户研究</dd></div>
+        </dl>
+        <p class="prompt">竖版 3:4，详情页中图。晚上十点，阳台上一台 TCL 洗衣机正在转，面板灯压得很暗。旁边的卧室门关着，门缝没有光，表示人已经睡了。重点是机器在工作，家里仍然安静。真实家庭，不要文字和水印。</p>
 
-        <h3>大屏在场</h3>
-        <p class="prompt">宽敞客厅的影音墙，一台 TCL 大屏电视播放流动的蓝色光影，沙发上的人只作为后景剪影。电视是画面中心，空间真实，宽屏广告首图，不要文字、不要水印。</p>
+        <h3>4. 周末就看这一屏</h3>
+        <dl class="case-meta">
+          <div><dt>类型</dt><dd>图像</dd></div>
+          <div><dt>模型</dt><dd>nano banana2</dd></div>
+          <div><dt>比例</dt><dd>16:9</dd></div>
+          <div><dt>清晰度</dt><dd>2K</dd></div>
+          <div><dt>原图</dt><dd>品牌内容、电商设计、产品市场</dd></div>
+        </dl>
+        <p class="prompt">横图 16:9。周六晚上的客厅，一家三口坐在沙发上，面前是 TCL 大屏电视。屏幕亮着，但不要出现能认出的影片、台标和字幕。茶几上有水果和两杯水。电视是视觉中心，人是生活状态。不要海报字和水印。</p>
 
-        <h3>云上家园</h3>
-        <p class="prompt">清晨的云海托着一栋轻盈的房子，远景隐约能看出家的轮廓，色调清透偏青。品牌氛围主视觉，留白充足，不要标识、不要文字。</p>
+        <h3>5. 到家不用再等</h3>
+        <dl class="case-meta">
+          <div><dt>类型</dt><dd>视频</dd></div>
+          <div><dt>模型</dt><dd>豆包 seedance-2.5</dd></div>
+          <div><dt>比例</dt><dd>9:16</dd></div>
+          <div><dt>分辨率</dt><dd>720p</dd></div>
+          <div><dt>时长</dt><dd>5 秒</dd></div>
+          <div><dt>原图</dt><dd>短视频、家电内容、产品市场</dd></div>
+        </dl>
+        <p class="prompt">竖屏 5 秒。镜头跟着一个人从玄关走进客厅。墙上的 TCL 空调已经在送风，人把包放在沙发上，在出风口前停一下。时间是夏日傍晚，光线自然。不要口播、字幕和文字。</p>
 
-        <h3>开箱有光</h3>
-        <p class="prompt">竖屏 5 秒。暖色桌面上，双手打开一只浅色礼盒，盒中是小巧的 TCL 随身设备，灯光从盒内亮起。镜头平稳推近产品，结尾停在产品特写。不要文字、不要水印。</p>
+        <h3>6. 晚饭先开冰箱</h3>
+        <dl class="case-meta">
+          <div><dt>类型</dt><dd>视频</dd></div>
+          <div><dt>模型</dt><dd>豆包 seedance-2.5</dd></div>
+          <div><dt>比例</dt><dd>16:9</dd></div>
+          <div><dt>分辨率</dt><dd>1080p</dd></div>
+          <div><dt>时长</dt><dd>5 秒</dd></div>
+          <div><dt>原图</dt><dd>短视频、电商设计、产品市场</dd></div>
+        </dl>
+        <p class="prompt">横屏 5 秒。晚饭前的厨房，手打开 TCL 冰箱冷藏门，取出青菜和鸡蛋，隔层清楚、灯光明亮，然后把门关上。动作连续，不要文字和字幕。</p>
       </section>
 
       <section id="out">
