@@ -97,6 +97,7 @@ assert.ok(index.includes('id="workspace-nav"'), "页面缺少工作台切换。"
 assert.ok(index.includes(">行动工作台</button>") && index.includes(">AI创作工作台</button>"), "页面头部缺少工作台切换按钮。");
 assert.ok(index.includes("review.js?v="), "页面脚本缺少缓存版本。");
 assert.ok(index.includes("收起文档") && index.includes("校验") && index.includes("复制当前页给 AI"), "评审外壳缺少批注工具。");
+assert.ok(index.includes('id="mode-prototype"') && index.includes('id="mode-annotate"'), "页面缺少原型和标注切换。");
 assert.ok(review.includes("PRD_WORKSPACES"));
 assert.ok(review.includes('get("w")') && review.includes('get("v")'), "旧版链接解析缺失。");
 assert.ok(review.includes('workspace.id === "action"'), "行动工作台旧链接未保留。");

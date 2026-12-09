@@ -173,6 +173,7 @@ function cardOnLeft(left) {
 function renderDesignPins() {
   const screen = designScreens[designScreenIndex];
   designPins.replaceChildren();
+  document.querySelector("#design-cards").replaceChildren();
   if (!screen) return;
   screen.pins.forEach((pin, index) => {
     const button = document.createElement("button");
@@ -189,18 +190,20 @@ function renderDesignPins() {
       locateDesign(designScreenIndex, openPinKey === key ? -1 : index);
     });
     designPins.append(button);
-    if (openPinKey !== key) return;
-    const card = document.createElement("aside");
-    card.className = "anno-card" + (cardOnLeft(pin.left) ? " is-left" : "");
-    card.style.left = pin.left;
-    card.style.top = pin.top;
-    const title = document.createElement("strong");
-    title.textContent = pin.n + "  " + pin.title;
-    const body = document.createElement("p");
-    body.textContent = pin.body;
-    card.append(title, body);
-    designPins.append(card);
+    if (review.dataset.annotate === "off") return;
+    document.querySelector("#design-cards").append(makeCard(pin, openPinKey === key));
   });
+}
+
+function makeCard(pin, selected) {
+  const card = document.createElement("aside");
+  card.className = "anno-card" + (selected ? " is-open" : "");
+  const title = document.createElement("strong");
+  title.textContent = pin.n + "  " + pin.title;
+  const body = document.createElement("p");
+  body.textContent = pin.body;
+  card.append(title, body);
+  return card;
 }
 
 function showDesignScreen(screenIndex, pinIndex) {
@@ -217,39 +220,39 @@ function showDesignScreen(screenIndex, pinIndex) {
   refreshShellMeta();
 }
 
-function showPrdCard(pin) {
-  const doc = pin.pin.ownerDocument;
-  doc.querySelectorAll(".anno-card").forEach(node => node.remove());
-  doc.querySelectorAll(".pin.is-open").forEach(node => node.classList.remove("is-open"));
-  if (!openPinKey) return;
-  pin.pin.classList.add("is-open");
-  const card = doc.createElement("aside");
-  card.className = "anno-card" + (cardOnLeft(pin.left) ? " is-left" : "");
-  card.style.left = pin.left;
-  card.style.top = pin.top;
-  const title = doc.createElement("strong");
-  title.textContent = pin.n + "  " + pin.title;
-  const body = doc.createElement("p");
-  body.textContent = pin.body;
-  card.append(title, body);
-  card.addEventListener("click", event => {
-    event.preventDefault();
-    event.stopPropagation();
-  });
-  pin.screen.append(card);
+function showPrdCards(screen, pinIndex) {
+  screen.pins.forEach((pin, index) => pin.pin.classList.toggle("is-open", index === pinIndex));
+}
+
+function setAnnotate(on) {
+  review.dataset.annotate = on ? "on" : "off";
+  document.querySelector("#mode-prototype").setAttribute("aria-pressed", String(!on));
+  document.querySelector("#mode-annotate").setAttribute("aria-pressed", String(on));
+  const doc = prototype.contentDocument;
+  if (doc) doc.documentElement.dataset.annotate = on ? "on" : "off";
+  renderDesignPins();
+  renderPrototypeCallouts();
+  const screen = designScreens[designScreenIndex];
+  if (screen) showPrdCards(screen, -1);
+  if (on) return;
+  documentFrame.contentDocument?.querySelectorAll(".anno-card").forEach(node => node.remove());
+  documentFrame.contentDocument?.querySelectorAll(".pin.is-open").forEach(node => node.classList.remove("is-open"));
+  prototype.contentDocument?.querySelector(".review-card")?.remove();
 }
 
 function locateDesign(screenIndex, pinIndex) {
+  if (pinIndex >= 0 && review.dataset.annotate !== "on") setAnnotate(true);
   const pin = pinIndex >= 0 ? designScreens[screenIndex]?.pins[pinIndex] : undefined;
   if (currentWorkspace.kind === "design") showDesignScreen(screenIndex, pinIndex);
   else openPinKey = pinIndex >= 0 ? pinKey(screenIndex, pinIndex) : "";
-  if (!pin) {
+  const screen = designScreens[screenIndex];
+  if (!pin || !screen) {
     const doc = documentFrame.contentDocument;
     doc?.querySelectorAll(".anno-card").forEach(node => node.remove());
     doc?.querySelectorAll(".pin.is-open").forEach(node => node.classList.remove("is-open"));
     return;
   }
-  showPrdCard(pin);
+  showPrdCards(screen, pinIndex);
   const anchor = sectionAnchor[pin.sectionId];
   if (currentWorkspace.kind === "prototype" && anchor) {
     pendingAnnotation = anchor;
@@ -301,8 +304,9 @@ function stagedPins() {
 }
 
 function refreshShellMeta() {
-  document.querySelector("#annotation-count").textContent = "批注 " + annotationTotal();
   const staged = stagedPins();
+  document.querySelector("#annotation-count").textContent = "批注 " + annotationTotal();
+  document.querySelector("#stage-count").textContent = String(staged.length);
   const pageName = currentWorkspace?.kind === "design"
     ? (designScreens[designScreenIndex]?.caption || "设计稿")
     : "交互原型";
@@ -379,13 +383,21 @@ function renderValidator() {
   box.append(heading, summary, list);
 }
 
+function renderPrototypeCallouts() {
+  const list = document.querySelector("#stage-callouts");
+  list.replaceChildren();
+  list.hidden = currentWorkspace?.kind !== "prototype";
+  if (list.hidden) return;
+  actionPins.forEach(spec => list.append(makeCard(spec, false)));
+}
+
 function ensurePrototypePins() {
   const doc = prototype.contentDocument;
   if (!doc?.head) return;
   if (!doc.getElementById("review-pin-style")) {
     const style = doc.createElement("style");
     style.id = "review-pin-style";
-    style.textContent = ".review-pin{position:absolute;z-index:30;width:22px;height:22px;padding:0;border:2px solid #fff;border-radius:50%;background:#a22548;color:#fff;font:750 12px/1 sans-serif;box-shadow:0 0 0 1px #a22548;cursor:pointer}.review-pin.is-open{background:#21549a;box-shadow:0 0 0 1px #21549a}.review-card{position:fixed;z-index:40;width:min(280px,70vw);padding:10px 12px;border-radius:10px;background:#fff;color:#25314a;box-shadow:0 10px 28px #26395533}.review-card strong{display:block;margin-bottom:4px}.review-card p{margin:0;color:#596b85;font-size:12px;line-height:1.55}";
+    style.textContent = ".review-pin{position:absolute;z-index:30;width:22px;height:22px;padding:0;border:2px solid #fff;border-radius:50%;background:#a22548;color:#fff;font:750 12px/1 sans-serif;box-shadow:0 0 0 1px #a22548;cursor:pointer}.review-pin.is-open{background:#21549a;box-shadow:0 0 0 1px #21549a}.review-card{position:fixed;z-index:40;width:min(280px,70vw);padding:10px 12px;border-radius:10px;background:#fff;color:#25314a;box-shadow:0 10px 28px #26395533}.review-card strong{display:block;margin-bottom:4px}.review-card p{margin:0;color:#596b85;font-size:12px;line-height:1.55}html[data-annotate=off] .review-pin,html[data-annotate=off] .review-card{display:none}";
     doc.head.append(style);
   }
   for (const spec of actionPins) {
@@ -440,10 +452,13 @@ function showStage() {
   paneStage.textContent = design ? "设计稿" : "原型";
   prototype.hidden = design;
   designStage.hidden = !design;
+  document.querySelector("#stage-callouts").hidden = design;
   zoomDesign.hidden = !design;
   designScreens = [];
   openPinKey = "";
   designPins.replaceChildren();
+  document.querySelector("#design-cards").replaceChildren();
+  if (!design) renderPrototypeCallouts();
   if (design) {
     const url = fileUrl("design");
     designImage.src = url;
@@ -501,6 +516,7 @@ function applyRoute() {
 
 function sendAnnotation(note) {
   if (!prototypeReady || !pendingAnnotation || currentWorkspace.kind !== "prototype") return;
+  if (review.dataset.annotate !== "on") setAnnotate(true);
   const anchor = pendingAnnotation;
   const targetOrigin = frameOrigin === "null" ? "*" : frameOrigin;
   prototype.contentWindow.postMessage({ type: "prd:highlight", anchor }, targetOrigin);
@@ -554,6 +570,7 @@ window.addEventListener("message", event => {
   if (event.data?.type === "prd:ready") {
     prototypeReady = true;
     ensurePrototypePins();
+    renderPrototypeCallouts();
     sendAnnotation();
   }
   if (event.data?.type === "prd:anchor-result") {
@@ -592,6 +609,8 @@ for (const button of document.querySelectorAll("[data-annotation]")) {
 documentFrame.addEventListener("load", () => {
   if (activeDocument === "prd") bindPrdAnnotations();
 });
+document.querySelector("#mode-prototype").addEventListener("click", () => setAnnotate(false));
+document.querySelector("#mode-annotate").addEventListener("click", () => setAnnotate(true));
 document.querySelector("#toggle-docs").addEventListener("click", () => {
   const closed = review.dataset.docs !== "closed";
   review.dataset.docs = closed ? "closed" : "open";
