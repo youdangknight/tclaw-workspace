@@ -126,7 +126,24 @@ function setDocument(documentType, anchor = "") {
   documentFrame.src = url + "?review=1" + (anchor ? "#" + anchor : "");
   documentFrame.title = currentWorkspace.name + (activeDocument === "prd" ? " PRD" : "研发任务");
   documentLink.href = url + (anchor ? "#" + anchor : "");
+  if (activeDocument === "prd") watchPrd();
   refreshShellMeta();
+}
+
+let prdWatch = 0;
+
+function watchPrd() {
+  clearInterval(prdWatch);
+  const started = Date.now();
+  prdWatch = setInterval(() => {
+    if (Date.now() - started > 8000) clearInterval(prdWatch);
+    let doc;
+    try { doc = documentFrame.contentDocument; } catch { return; }
+    if (!doc?.documentElement || doc.readyState === "loading") return;
+    if (!String(doc.location?.href || "").includes("prd")) return;
+    clearInterval(prdWatch);
+    bindPrdAnnotations();
+  }, 40);
 }
 
 function pinKey(screenIndex, pinIndex) {
@@ -426,9 +443,11 @@ function renderPrototypeCallouts() {
       card.addEventListener("click", () => locateDesign(designScreenIndex, index));
       list.append(card);
     });
-    if (!screen) {
+    if (!list.childElementCount) {
       const empty = document.createElement("p");
-      empty.textContent = "在原型里进入对应页面后，这里展开这一页的标注。";
+      empty.textContent = designScreens.length
+        ? "在原型里进入对应页面后，这里展开这一页的标注。"
+        : "正在读取这一页的标注。";
       list.append(empty);
     }
     return;
