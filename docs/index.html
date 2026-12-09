@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TCLaw 评审</title>
-  <link rel="stylesheet" href="review.css?v=20261209d">
-  <script src="versions.js?v=20261209d" defer></script>
-  <script src="review.js?v=20261209d" defer></script>
+  <link rel="stylesheet" href="review.css?v=20261209e">
+  <script src="versions.js?v=20261209e" defer></script>
+  <script src="review.js?v=20261209e" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -18,19 +18,21 @@
       </nav>
     </div>
     <div class="release-controls">
+      <span id="annotation-count" class="annotation-count">批注 0</span>
       <label for="release-select">版本</label>
       <select id="release-select"></select>
       <details class="release-notes">
         <summary>变更记录</summary>
         <div id="release-history"></div>
       </details>
+      <button type="button" id="toggle-docs" aria-pressed="true">收起文档</button>
     </div>
   </header>
   <div class="mobile-panes" aria-label="评审视图">
     <button type="button" id="pane-stage" data-pane="prototype" aria-pressed="true">原型</button>
     <button type="button" data-pane="documents" aria-pressed="false">需求</button>
   </div>
-  <main class="review" id="review" data-active-pane="prototype">
+  <main class="review" id="review" data-active-pane="prototype" data-docs="open">
     <section class="panel prototype-panel" id="stage-panel" aria-label="交互原型">
       <header class="panel-bar">
         <h2 id="stage-heading">交互原型</h2>
@@ -52,9 +54,16 @@
         <div class="doc-tabs" aria-label="文档类型">
           <button type="button" data-document="prd" aria-pressed="true">PRD</button>
           <button type="button" data-document="tasks" aria-pressed="false">研发任务</button>
+          <button type="button" data-document="check" aria-pressed="false">校验</button>
         </div>
+        <button type="button" id="copy-page">复制当前页给 AI</button>
         <a href="#" id="open-document" target="_blank" rel="noopener">新窗口打开</a>
       </header>
+      <div id="page-meta" class="page-meta">
+        <p><span>当前页面</span> <strong id="page-name">—</strong></p>
+        <p id="page-stats"></p>
+        <div id="stage-notes" class="stage-notes"></div>
+      </div>
       <div class="annotations" id="annotations" aria-label="原型批注">
         <p>点击批注，在原型上查看这一条说明</p>
         <div class="annotation-actions">
@@ -66,6 +75,7 @@
         <p id="annotation-feedback" role="status" hidden></p>
       </div>
       <iframe id="document-frame" title="需求文档"></iframe>
+      <div id="validator" class="validator" hidden></div>
     </section>
   </main>
   <dialog id="design-lightbox" class="design-lightbox" aria-label="设计稿预览">

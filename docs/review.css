@@ -77,6 +77,13 @@ select, .release-notes summary {
 .release-entry + .release-entry { border-top: 1px solid var(--line); }
 .release-entry p { margin: 3px 0 0; color: var(--muted); }
 .release-entry time { color: var(--muted); font-size: 12px; margin-left: 8px; }
+.annotation-count {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--blue);
+  font-weight: 650;
+}
 .review {
   flex: 1;
   min-height: 0;
@@ -85,6 +92,20 @@ select, .release-notes summary {
   gap: 12px;
   padding: 12px;
 }
+.review[data-docs="closed"] { grid-template-columns: 1fr; }
+.review[data-docs="closed"] .documents-panel { display: none; }
+.page-meta { padding: 8px 12px 10px; border-bottom: 1px solid var(--line); background: #f8fbff; }
+.page-meta p { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.page-meta strong { color: var(--ink); }
+#page-stats { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.stage-notes { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.stage-note { display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.stage-note b { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #a22548; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.stage-note span { flex: 1; min-width: 0; }
+.stage-note small { display: block; color: var(--muted); }
+.validator { flex: 1; overflow: auto; padding: 14px 16px; }
+.validator h3 { margin: 0 0 8px; font-size: 15px; }
+.validator li { margin: 6px 0; }
 .panel {
   display: flex;
   flex-direction: column;

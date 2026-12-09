@@ -108,14 +108,25 @@ function setPane(pane) {
 
 function setDocument(documentType, anchor = "") {
   activeDocument = documentType;
+  const checking = documentType === "check";
+  documentFrame.hidden = checking;
+  document.querySelector("#validator").hidden = !checking;
+  document.querySelector("#page-meta").hidden = checking || documentType === "tasks";
+  document.querySelector("#copy-page").hidden = checking;
+  annotationsRoot.hidden = checking || currentWorkspace.kind !== "prototype" || documentType !== "prd";
+  for (const button of document.querySelectorAll("[data-document]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.document === activeDocument));
+  }
+  if (checking) {
+    renderValidator();
+    documentLink.href = fileUrl("prd");
+    return;
+  }
   const url = fileUrl(activeDocument);
   documentFrame.src = url + "?review=1" + (anchor ? "#" + anchor : "");
   documentFrame.title = currentWorkspace.name + (activeDocument === "prd" ? " PRD" : "研发任务");
   documentLink.href = url + (anchor ? "#" + anchor : "");
-  annotationsRoot.hidden = currentWorkspace.kind !== "prototype" || activeDocument !== "prd";
-  for (const button of document.querySelectorAll("[data-document]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.document === activeDocument));
-  }
+  refreshShellMeta();
 }
 
 function pinKey(screenIndex, pinIndex) {
@@ -138,15 +149,19 @@ function collectScreens(doc) {
     return [{
       caption: plate.querySelector("figcaption")?.textContent?.trim() || "设计稿",
       src: image.src,
-      pins: pins.map((pin, index) => ({
-        n: pin.textContent.trim(),
-        left: pin.style.getPropertyValue("--left") || "50%",
-        top: pin.style.getPropertyValue("--top") || "50%",
-        sectionId,
-        ...noteText(notes[index] || pin),
-        pin,
-        screen: pin.closest(".screen"),
-      })),
+      pins: pins.map(pin => {
+        const n = pin.textContent.trim();
+        const note = notes.find(item => item.querySelector(".pin-key")?.textContent?.trim() === n);
+        return {
+          n,
+          left: pin.style.getPropertyValue("--left") || "50%",
+          top: pin.style.getPropertyValue("--top") || "50%",
+          sectionId,
+          ...noteText(note || pin),
+          pin,
+          screen: pin.closest(".screen"),
+        };
+      }),
     }];
   });
 }
@@ -199,6 +214,7 @@ function showDesignScreen(screenIndex, pinIndex) {
   prototypeLink.href = screen.src;
   renderDesignPins();
   if (pinIndex >= 0) screen.pins[pinIndex].pin.scrollIntoView({ block: "nearest", inline: "nearest" });
+  refreshShellMeta();
 }
 
 function showPrdCard(pin) {
@@ -271,6 +287,96 @@ function bindPrdAnnotations() {
     });
   });
   if (currentWorkspace.kind === "design" && designScreens.length) showDesignScreen(0, -1);
+  refreshShellMeta();
+}
+
+function annotationTotal() {
+  const fromDoc = designScreens.reduce((sum, screen) => sum + screen.pins.length, 0);
+  return fromDoc || (currentWorkspace?.kind === "prototype" ? actionPins.length : 0);
+}
+
+function stagedPins() {
+  if (currentWorkspace?.kind === "design") return designScreens[designScreenIndex]?.pins || [];
+  return actionPins.filter(spec => prototype.contentDocument?.querySelector(`[data-review-pin="${spec.anchor}"]`));
+}
+
+function refreshShellMeta() {
+  document.querySelector("#annotation-count").textContent = "批注 " + annotationTotal();
+  const staged = stagedPins();
+  const pageName = currentWorkspace?.kind === "design"
+    ? (designScreens[designScreenIndex]?.caption || "设计稿")
+    : "交互原型";
+  document.querySelector("#page-name").textContent = pageName;
+  const others = Math.max(0, annotationTotal() - staged.length);
+  document.querySelector("#page-stats").textContent = "舞台批注 " + staged.length + "    本页其他 " + others;
+  const list = document.querySelector("#stage-notes");
+  list.replaceChildren();
+  staged.forEach((pin, index) => {
+    const row = document.createElement("div");
+    row.className = "stage-note";
+    const badge = document.createElement("b");
+    badge.textContent = pin.n;
+    const text = document.createElement("span");
+    text.textContent = pin.title;
+    const detail = document.createElement("small");
+    detail.textContent = pin.body;
+    text.append(detail);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "定位";
+    button.addEventListener("click", () => {
+      if (currentWorkspace.kind === "design") locateDesign(designScreenIndex, index);
+      else {
+        pendingAnnotation = pin.anchor;
+        sendAnnotation(pin);
+      }
+    });
+    row.append(badge, text, button);
+    list.append(row);
+  });
+}
+
+function currentPacket() {
+  const staged = stagedPins();
+  const title = document.querySelector("#page-name").textContent;
+  return ["# " + title, "", "## 批注", ...staged.map(pin => pin.n + ". " + pin.title + "\n" + pin.body)].join("\n\n");
+}
+
+function renderValidator() {
+  const box = document.querySelector("#validator");
+  const issues = [];
+  designScreens.forEach(screen => {
+    screen.pins.forEach(pin => {
+      if (!pin.title || !pin.body) issues.push(screen.caption + " 的编号 " + pin.n + " 缺少说明。");
+    });
+  });
+  if (currentWorkspace?.kind === "prototype") {
+    const doc = prototype.contentDocument;
+    actionPins.forEach(spec => {
+      if (!doc?.querySelector(spec.selector)) issues.push("原型里没有「" + spec.title + "」对应的元素。");
+    });
+  }
+  if (currentWorkspace?.kind === "design" && !designScreens.length) issues.push("PRD 里没有带编号的设计稿。");
+  const covered = designScreens.reduce((sum, screen) => sum + screen.pins.filter(pin => pin.title && pin.body).length, 0);
+  const total = annotationTotal();
+  box.replaceChildren();
+  const heading = document.createElement("h3");
+  heading.textContent = issues.length ? "发现 " + issues.length + " 项问题" : "校验通过";
+  const summary = document.createElement("p");
+  summary.textContent = total ? "说明覆盖 " + covered + " / " + total + "。" : "还没有批注。";
+  const list = document.createElement("ul");
+  if (!issues.length) {
+    const item = document.createElement("li");
+    item.textContent = "编号、说明和设计稿都对得上。";
+    list.append(item);
+  } else {
+    issues.forEach(issue => {
+      const item = document.createElement("li");
+      item.textContent = issue;
+      list.append(item);
+    });
+  }
+  box.append(heading, summary, list);
 }
 
 function ensurePrototypePins() {
@@ -485,6 +591,24 @@ for (const button of document.querySelectorAll("[data-annotation]")) {
 }
 documentFrame.addEventListener("load", () => {
   if (activeDocument === "prd") bindPrdAnnotations();
+});
+document.querySelector("#toggle-docs").addEventListener("click", () => {
+  const closed = review.dataset.docs !== "closed";
+  review.dataset.docs = closed ? "closed" : "open";
+  const button = document.querySelector("#toggle-docs");
+  button.textContent = closed ? "展开文档" : "收起文档";
+  button.setAttribute("aria-pressed", String(!closed));
+});
+document.querySelector("#copy-page").addEventListener("click", async () => {
+  const button = document.querySelector("#copy-page");
+  const text = currentPacket();
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "已复制";
+  } catch {
+    button.textContent = "复制失败";
+  }
+  setTimeout(() => { button.textContent = "复制当前页给 AI"; }, 1600);
 });
 designPins.addEventListener("click", event => {
   if (event.target !== designPins) return;
