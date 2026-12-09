@@ -147,6 +147,7 @@ function collectScreens(doc) {
     if (!image || !pins.length) return [];
     const sectionId = plate.closest("section")?.id || "";
     return [{
+      id: sectionId,
       caption: plate.querySelector("figcaption")?.textContent?.trim() || "设计稿",
       src: image.src,
       pins: pins.map(pin => {
@@ -243,8 +244,13 @@ function setAnnotate(on) {
 function locateDesign(screenIndex, pinIndex) {
   if (pinIndex >= 0 && review.dataset.annotate !== "on") setAnnotate(true);
   const pin = pinIndex >= 0 ? designScreens[screenIndex]?.pins[pinIndex] : undefined;
-  if (currentWorkspace.kind === "design") showDesignScreen(screenIndex, pinIndex);
-  else openPinKey = pinIndex >= 0 ? pinKey(screenIndex, pinIndex) : "";
+  if (currentWorkspace.id === "ai-create") {
+    designScreenIndex = screenIndex;
+    openPinKey = pin ? pinKey(screenIndex, pinIndex) : "";
+    renderPrototypeCallouts();
+    refreshShellMeta();
+    if (pin) prototype.contentWindow?.postMessage({ type: "prd:show", page: designScreens[screenIndex].id }, frameOrigin === "null" ? "*" : frameOrigin);
+  } else openPinKey = pinIndex >= 0 ? pinKey(screenIndex, pinIndex) : "";
   const screen = designScreens[screenIndex];
   if (!pin || !screen) {
     const doc = documentFrame.contentDocument;
@@ -265,7 +271,8 @@ function bindPrdAnnotations() {
   if (!doc || doc.documentElement.dataset.reviewBound === "1") return;
   doc.documentElement.dataset.reviewBound = "1";
   const style = doc.createElement("style");
-  style.textContent = ".pin{pointer-events:auto;cursor:pointer}.pin.is-open{background:#21549a;box-shadow:0 0 0 1px #21549a}.locate{margin-left:6px;padding:1px 6px;border:1px solid #bfd5f1;border-radius:999px;background:#fff;color:#21549a;font:12px/1.4 inherit;cursor:pointer}.anno-card{position:absolute;z-index:5;width:min(260px,70%);padding:10px 12px;border-radius:10px;background:#fff;color:#25314a;box-shadow:0 10px 28px #26395533;transform:translate(14px,-12px)}.anno-card.is-left{transform:translate(calc(-100% - 14px),-12px)}.anno-card strong{display:block;margin-bottom:4px}.anno-card p{margin:0;color:#596b85;font-size:12px;line-height:1.55}";
+  const hidePlates = currentWorkspace?.id === "ai-create" ? ".plate{display:none !important}" : "";
+  style.textContent = hidePlates + ".pin{pointer-events:auto;cursor:pointer}.pin.is-open{background:#21549a;box-shadow:0 0 0 1px #21549a}.locate{margin-left:6px;padding:1px 6px;border:1px solid #bfd5f1;border-radius:999px;background:#fff;color:#21549a;font:12px/1.4 inherit;cursor:pointer}";
   doc.head.append(style);
   designScreens = collectScreens(doc);
   designScreens.forEach((screen, screenIndex) => {
@@ -289,17 +296,38 @@ function bindPrdAnnotations() {
       });
     });
   });
-  if (currentWorkspace.kind === "design" && designScreens.length) showDesignScreen(0, -1);
+  pendingPage && applyPrototypePage();
+  renderPrototypeCallouts();
   refreshShellMeta();
 }
 
+let pendingPage = "";
+
+function applyPrototypePage() {
+  const index = designScreens.findIndex(screen => screen.id === pendingPage);
+  if (index < 0) return;
+  if (designScreenIndex !== index) openPinKey = "";
+  designScreenIndex = index;
+  renderPrototypeCallouts();
+  refreshShellMeta();
+}
+
+function uniquePins(pins) {
+  const seen = new Set();
+  return pins.filter(pin => {
+    if (seen.has(pin.n)) return false;
+    seen.add(pin.n);
+    return true;
+  });
+}
+
 function annotationTotal() {
-  const fromDoc = designScreens.reduce((sum, screen) => sum + screen.pins.length, 0);
+  const fromDoc = designScreens.reduce((sum, screen) => sum + uniquePins(screen.pins).length, 0);
   return fromDoc || (currentWorkspace?.kind === "prototype" ? actionPins.length : 0);
 }
 
 function stagedPins() {
-  if (currentWorkspace?.kind === "design") return designScreens[designScreenIndex]?.pins || [];
+  if (currentWorkspace?.kind === "design") return uniquePins(designScreens[designScreenIndex]?.pins || []);
   return actionPins.filter(spec => prototype.contentDocument?.querySelector(`[data-review-pin="${spec.anchor}"]`));
 }
 
@@ -384,11 +412,37 @@ function renderValidator() {
 }
 
 function renderPrototypeCallouts() {
-  const list = document.querySelector("#stage-callouts");
+  const list = document.querySelector("#anno-page");
+  const title = document.querySelector("#anno-title");
   list.replaceChildren();
-  list.hidden = currentWorkspace?.kind !== "prototype";
-  if (list.hidden) return;
-  actionPins.forEach(spec => list.append(makeCard(spec, false)));
+  if (currentWorkspace?.id === "ai-create") {
+    const screen = designScreens[designScreenIndex];
+    title.textContent = screen?.caption || "标注";
+    const seen = new Set();
+    (screen?.pins || []).forEach((pin, index) => {
+      if (seen.has(pin.n)) return;
+      seen.add(pin.n);
+      const card = makeCard(pin, openPinKey === pinKey(designScreenIndex, index));
+      card.addEventListener("click", () => locateDesign(designScreenIndex, index));
+      list.append(card);
+    });
+    if (!screen) {
+      const empty = document.createElement("p");
+      empty.textContent = "在原型里进入对应页面后，这里展开这一页的标注。";
+      list.append(empty);
+    }
+    return;
+  }
+  title.textContent = "行动工作台";
+  actionPins.forEach(spec => {
+    const card = makeCard(spec, false);
+    card.addEventListener("click", () => {
+      if (review.dataset.annotate !== "on") setAnnotate(true);
+      pendingAnnotation = spec.anchor;
+      sendAnnotation(spec);
+    });
+    list.append(card);
+  });
 }
 
 function ensurePrototypePins() {
@@ -446,28 +500,17 @@ function showPrototypeCard(anchor, note) {
 }
 
 function showStage() {
-  const design = currentWorkspace.kind === "design";
-  stageHeading.textContent = design ? "设计稿" : "交互原型";
-  stagePanel.setAttribute("aria-label", design ? "设计稿" : "交互原型");
-  paneStage.textContent = design ? "设计稿" : "原型";
-  prototype.hidden = design;
-  designStage.hidden = !design;
-  document.querySelector("#stage-callouts").hidden = design;
-  zoomDesign.hidden = !design;
+  stageHeading.textContent = "交互原型";
+  stagePanel.setAttribute("aria-label", "交互原型");
+  paneStage.textContent = "原型";
+  prototype.hidden = false;
+  designStage.hidden = true;
+  document.querySelector("#stage-callouts").hidden = true;
+  zoomDesign.hidden = true;
   designScreens = [];
   openPinKey = "";
   designPins.replaceChildren();
-  document.querySelector("#design-cards").replaceChildren();
-  if (!design) renderPrototypeCallouts();
-  if (design) {
-    const url = fileUrl("design");
-    designImage.src = url;
-    designImage.alt = currentWorkspace.name + "设计稿";
-    prototypeLink.href = url;
-    prototype.src = "about:blank";
-    return;
-  }
-  const url = fileUrl("prototype");
+  const url = currentWorkspace.id === "ai-create" ? "ai-prototype.html" : fileUrl("prototype");
   prototype.src = url;
   prototype.title = currentWorkspace.name + "交互原型";
   prototypeLink.href = url;
@@ -567,6 +610,12 @@ for (const workspace of workspaces) {
 
 window.addEventListener("message", event => {
   if (event.source !== prototype.contentWindow || event.origin !== frameOrigin) return;
+  if (event.data?.type === "prd:page") {
+    pendingPage = event.data.page;
+    applyPrototypePage();
+    return;
+  }
+  if (event.data?.type === "prd:show") return;
   if (event.data?.type === "prd:ready") {
     prototypeReady = true;
     ensurePrototypePins();

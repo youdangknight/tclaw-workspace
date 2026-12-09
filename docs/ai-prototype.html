@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI创作工作台原型</title>
+  <style>
+    :root { color: #25314a; background: #f4f7fb; font: 14px/1.5 "PingFang SC", "Microsoft YaHei UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: grid; grid-template-columns: 196px 1fr; background: #f5f7fb; }
+    button, textarea { font: inherit; }
+    .nav { background: #fff; border-right: 1px solid #e6edf5; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav b { display: block; margin: 0 8px 12px; color: #21549a; }
+    .nav button { text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px; color: #3d4d63; cursor: pointer; }
+    .nav button[aria-pressed="true"] { background: #ebf3fe; color: #21549a; font-weight: 650; }
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .top { display: flex; gap: 18px; align-items: center; height: 52px; padding: 0 22px; background: #fff; border-bottom: 1px solid #e6edf5; }
+    .top button { border: 0; background: transparent; color: #7b8ba0; cursor: pointer; padding: 6px 2px; }
+    .top button[aria-pressed="true"] { color: #21549a; font-weight: 700; }
+    .stage { flex: 1; overflow: auto; padding: 28px 28px 40px; }
+    h1 { margin: 0; text-align: center; font-size: 28px; }
+    .sub { margin: 6px 0 18px; text-align: center; color: #607089; }
+    .composer { max-width: 760px; margin: 0 auto 22px; padding: 12px; border: 1px solid #dce5f0; border-radius: 16px; background: #fff; }
+    textarea { width: 100%; min-height: 64px; max-height: 160px; border: 0; resize: vertical; outline: none; }
+    .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tools button, .send { border: 1px solid #dce5f0; background: #fff; border-radius: 999px; padding: 4px 10px; color: #21549a; cursor: pointer; }
+    .tools button[aria-pressed="true"] { background: #ebf3fe; font-weight: 650; }
+    .send { margin-left: auto; }
+    .send:disabled { color: #9aabbe; cursor: default; }
+    .grid { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .card { position: relative; border: 0; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; min-height: 140px; color: #fff; text-align: left; }
+    .card span { position: absolute; left: 10px; right: 10px; bottom: 10px; font-weight: 650; }
+    .card em { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 28px 10px 10px; background: linear-gradient(#0000, #000a); font-style: normal; opacity: 0; }
+    .card:hover em, .card:focus em { opacity: 1; }
+    .mask { position: fixed; inset: 0; background: #15203388; display: grid; place-items: center; padding: 24px; }
+    .dialog { width: min(860px, 100%); display: grid; grid-template-columns: 1.1fr .9fr; background: #fff; border-radius: 16px; overflow: hidden; }
+    .preview { min-height: 320px; }
+    .detail { padding: 16px; }
+    .detail h2 { margin: 0 0 8px; font-size: 18px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; color: #607089; font-size: 12px; }
+    .detail p { color: #3d4d63; }
+    .actions { display: flex; gap: 8px; }
+    .actions button { flex: 1; border-radius: 999px; padding: 8px 10px; cursor: pointer; }
+    .ghost { border: 1px solid #dce5f0; background: #fff; }
+    .solid { border: 0; background: #21549a; color: #fff; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <aside class="nav">
+    <b>实业 AI 工作台</b>
+    <button type="button" data-shell="chat">对话</button>
+    <button type="button" data-shell="work" aria-pressed="true">工作台</button>
+    <button type="button" data-shell="assets">AI资产库</button>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <button type="button" data-tab="action">行动工作台</button>
+      <button type="button" data-tab="flow">智能流程工作台</button>
+      <button type="button" data-tab="create" aria-pressed="true">AI创作工作台</button>
+    </div>
+    <div class="stage">
+      <h1>你的 AI设计师</h1>
+      <p class="sub">今天有什么可以帮你？</p>
+      <form class="composer" id="composer">
+        <textarea id="prompt" placeholder="输入问题给你答案"></textarea>
+        <div class="tools">
+          <button type="button" id="upload">上传参考图</button>
+          <button type="button" data-mode="image" aria-pressed="true">图像</button>
+          <button type="button" data-mode="video">视频</button>
+          <span id="params">nano banana2 · 1:1 · 2K</span>
+          <button class="send" id="send" disabled>发送</button>
+        </div>
+      </form>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+  <div class="mask" id="mask" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="case-title">
+      <div class="preview" id="case-preview"></div>
+      <div class="detail">
+        <h2 id="case-title"></h2>
+        <div class="chips" id="case-chips"></div>
+        <p id="case-prompt"></p>
+        <div class="actions">
+          <button type="button" class="ghost" id="copy">复制提示词</button>
+          <button type="button" class="solid" id="remix">做同款</button>
+        </div>
+        <button type="button" class="ghost" id="close" style="margin-top:8px;width:100%">关闭</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const cases = [
+      { title: "客厅刚凉下来", type: "图像", ratio: "9:16", clarity: "2K", model: "nano banana2", tone: "#7eb6d6", prompt: "竖版。夏天下午六点，人刚进门，TCL 壁挂空调已经在送风。" },
+      { title: "这周的菜都在", type: "图像", ratio: "1:1", clarity: "2K", model: "nano banana2", tone: "#8fbf9f", prompt: "方图主图。TCL 对开门冰箱打开，能看清这周的菜和鸡蛋。" },
+      { title: "夜里也能洗", type: "图像", ratio: "3:4", clarity: "2K", model: "nano banana2", tone: "#6d7ea8", prompt: "晚上十点，洗衣机在转，卧室门关着，家里仍然安静。" },
+      { title: "周末就看这一屏", type: "图像", ratio: "16:9", clarity: "2K", model: "nano banana2", tone: "#d38b73", prompt: "横图。周六晚上一家人坐在 TCL 电视前。" },
+      { title: "到家不用再等", type: "视频", ratio: "9:16", clarity: "720p", model: "豆包 seedance-2.5", duration: "5 秒", tone: "#5aa0c8", prompt: "竖屏 5 秒。人走进客厅，空调已经把房间吹凉。" },
+      { title: "晚饭先开冰箱", type: "视频", ratio: "16:9", clarity: "1080p", model: "豆包 seedance-2.5", duration: "5 秒", tone: "#67a888", prompt: "横屏 5 秒。晚饭前打开冰箱，取出青菜和鸡蛋。" }
+    ];
+    const grid = document.querySelector("#grid");
+    const prompt = document.querySelector("#prompt");
+    const send = document.querySelector("#send");
+    const mask = document.querySelector("#mask");
+    let mode = "image";
+    let page = "";
+    let opened = null;
+    const origin = location.protocol === "file:" ? "*" : location.origin;
+    const report = next => {
+      if (page === next) return;
+      page = next;
+      parent.postMessage({ type: "prd:page", page }, origin);
+    };
+    const paintParams = () => {
+      document.querySelector("#params").textContent = mode === "image" ? "nano banana2 · 1:1 · 2K" : "豆包 seedance-2.5 · 1:1 · 720p · 5 秒";
+    };
+    cases.forEach((item, index) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.style.background = item.tone;
+      card.innerHTML = "<span></span><em>做同款</em>";
+      card.querySelector("span").textContent = item.title;
+      card.addEventListener("pointerenter", () => { if (!opened) report("hover"); });
+      card.addEventListener("pointerleave", () => { if (!opened && document.activeElement !== prompt) report("home"); });
+      card.addEventListener("click", () => openCase(index));
+      grid.append(card);
+    });
+    function openCase(index) {
+      opened = cases[index];
+      document.querySelector("#case-title").textContent = opened.title;
+      document.querySelector("#case-chips").textContent = [opened.model, opened.ratio, opened.clarity, opened.duration].filter(Boolean).join(" · ");
+      document.querySelector("#case-prompt").textContent = opened.prompt;
+      document.querySelector("#case-preview").style.background = opened.tone;
+      mask.hidden = false;
+      report("case");
+    }
+    function closeCase() {
+      opened = null;
+      mask.hidden = true;
+      report(document.activeElement === prompt ? (mode === "image" ? "image-input" : "video-input") : "home");
+    }
+    document.querySelector("#close").addEventListener("click", closeCase);
+    mask.addEventListener("click", event => { if (event.target === mask) closeCase(); });
+    document.querySelector("#copy").addEventListener("click", async () => {
+      if (opened) await navigator.clipboard.writeText(opened.prompt).catch(() => {});
+    });
+    document.querySelector("#remix").addEventListener("click", () => {
+      if (!opened) return;
+      mode = opened.type === "视频" ? "video" : "image";
+      document.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+      prompt.value = opened.prompt;
+      send.disabled = false;
+      paintParams();
+      closeCase();
+      report(mode === "image" ? "image-input" : "video-input");
+    });
+    document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => {
+      mode = button.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      paintParams();
+      report(mode === "image" ? "image-input" : "video-input");
+    }));
+    prompt.addEventListener("focus", () => report(mode === "image" ? "image-input" : "video-input"));
+    prompt.addEventListener("input", () => { send.disabled = !prompt.value.trim(); });
+    document.querySelector("#upload").addEventListener("click", () => report(mode === "image" ? "image-input" : "video-input"));
+    document.querySelector("#composer").addEventListener("submit", event => event.preventDefault());
+    window.addEventListener("message", event => {
+      if (event.data?.type !== "prd:show") return;
+      const index = cases.findIndex(item => item.title && event.data.page === "case");
+      if (event.data.page === "case") openCase(0);
+      else if (event.data.page === "hover") report("hover");
+      else if (event.data.page === "image-input" || event.data.page === "video-input") {
+        mode = event.data.page === "video-input" ? "video" : "image";
+        document.querySelectorAll("[data-mode]").forEach(item => item.setAttribute("aria-pressed", String(item.dataset.mode === mode)));
+        paintParams();
+        if (opened) closeCase();
+        report(event.data.page);
+      } else {
+        if (opened) closeCase();
+        else report("home");
+      }
+    });
+    parent.postMessage({ type: "prd:ready" }, origin);
+    report("home");
+  </script>
+</body>
+</html>

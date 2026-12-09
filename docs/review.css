@@ -94,17 +94,25 @@ select, .release-notes summary {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 280px) minmax(300px, 0.9fr);
   gap: 12px;
   padding: 12px;
 }
-.review[data-docs="closed"] { grid-template-columns: 1fr; }
+.anno-column { min-width: 0; min-height: 0; }
+.anno-column h2 { font-size: 14px; }
+#anno-page { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+#anno-page .anno-card { position: static; width: auto; transform: none; cursor: pointer; }
+#anno-page .anno-card.is-open { outline: 2px solid #21549a; }
+.review[data-annotate="off"] { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.9fr); }
+.review[data-annotate="off"] .anno-column { display: none; }
+.review[data-docs="closed"] { grid-template-columns: minmax(0, 1.45fr) minmax(220px, 280px); }
+.review[data-docs="closed"][data-annotate="off"] { grid-template-columns: 1fr; }
 .review[data-docs="closed"] .documents-panel { display: none; }
 .page-meta { padding: 8px 12px 10px; border-bottom: 1px solid var(--line); background: #f8fbff; }
 .page-meta p { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
 .page-meta strong { color: var(--ink); }
 #page-stats { display: flex; flex-wrap: wrap; gap: 6px 12px; }
-.stage-notes { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.stage-notes { display: none; }
 .stage-note { display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .stage-note b { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #a22548; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .stage-note span { flex: 1; min-width: 0; }
@@ -249,7 +257,8 @@ iframe { width: 100%; min-height: 0; flex: 1; border: 0; background: white; }
   .panel { height: 100%; }
   .masthead { padding: 11px 12px; }
   .review[data-active-pane="prototype"] .documents-panel,
-  .review[data-active-pane="documents"] .prototype-panel { display: none; }
+  .review[data-active-pane="documents"] .prototype-panel,
+  .review[data-active-pane="documents"] .anno-column { display: none; }
 }
 @media (max-width: 410px) {
   .masthead { gap: 6px; }
