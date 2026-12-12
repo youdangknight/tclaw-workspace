@@ -3,25 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TCLaw 评审</title>
-  <link rel="stylesheet" href="review.css?v=20261209i">
-  <script src="versions.js?v=20261209g" defer></script>
-  <script src="review.js?v=20261209i" defer></script>
+  <title>TCLaw 行动工作台 · PRD</title>
+  <link rel="stylesheet" href="review.css?v=20261212m">
+  <script src="versions.js?v=20261212m" defer></script>
+  <script src="action-prd-data.js?v=20261212m" defer></script>
+  <script src="ai-create-prd-data.js?v=20261212m" defer></script>
+  <script src="review.js?v=20261212m" defer></script>
 </head>
 <body>
   <header class="masthead">
     <div class="brand">
-      <p class="product">TCLaw</p>
-      <nav id="workspace-nav" class="workspace-nav" aria-label="工作台">
-        <button type="button" data-workspace="action" aria-pressed="true">行动工作台</button>
-        <button type="button" data-workspace="ai-create" aria-pressed="false">AI创作工作台</button>
-      </nav>
+      <button type="button" id="toggle-dir-btn" class="dir-toggle-btn" aria-pressed="true" aria-label="展开或收起模块目录" title="展开/收起模块目录">
+        <svg viewBox="0 0 16 16" fill="none" width="15" height="15" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.35"/>
+          <path d="M6.2 2.5v11" stroke="currentColor" stroke-width="1.35"/>
+        </svg>
+      </button>
+      <div class="brand-home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <p class="product">TCLaw</p>
+      </div>
+      <button type="button" class="brand-crumb" id="brand-crumb" title="点击展开/收起模块目录">
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-group" id="crumb-group">工作台</span>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-item" id="crumb-item">行动工作台</span>
+      </button>
     </div>
+
     <div class="mode-switch" role="group" aria-label="模式">
       <button type="button" id="mode-prototype" aria-pressed="false">原型</button>
       <button type="button" id="mode-annotate" aria-pressed="true">标注 <span id="stage-count">0</span></button>
     </div>
-    <div class="release-controls">
+
+    <div class="living-controls" id="living-controls">
+      <select id="iter-filter" aria-label="版本选择"></select>
+      <button type="button" id="toggle-living-docs" aria-pressed="true">收起文档</button>
+    </div>
+
+    <div class="release-controls" id="release-controls" hidden>
       <span id="annotation-count" class="annotation-count">批注 0</span>
       <label for="release-select">版本</label>
       <select id="release-select"></select>
@@ -32,11 +52,82 @@
       <button type="button" id="toggle-docs" aria-pressed="true">收起文档</button>
     </div>
   </header>
+
   <div class="mobile-panes" aria-label="评审视图">
     <button type="button" id="pane-stage" data-pane="prototype" aria-pressed="true">原型</button>
-    <button type="button" data-pane="documents" aria-pressed="false">需求</button>
+    <button type="button" id="pane-docs" data-pane="documents" aria-pressed="false">PRD 方案</button>
   </div>
-  <main class="review" id="review" data-active-pane="prototype" data-docs="open" data-annotate="on">
+
+  <div class="app-body" id="app-body" data-dir="open">
+    <aside class="prd-dir-panel" id="prd-dir-panel" aria-label="产品模块目录">
+      <div class="dir-panel-head">
+        <span class="dir-panel-title">模块目录</span>
+        <button type="button" id="close-dir-btn" class="dir-close-btn" aria-label="收起目录" title="收起目录">
+          <svg viewBox="0 0 16 16" fill="none" width="14" height="14" aria-hidden="true"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <nav id="workspace-nav" class="dir-tree" aria-label="工作台与模块目录">
+        <details class="dir-group" open>
+          <summary class="dir-group-title">
+            <svg class="dir-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="dir-folder-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.2 4.3A1.3 1.3 0 013.5 3h2.8l1.3 1.4h4.9a1.3 1.3 0 011.3 1.3v5.8a1.3 1.3 0 01-1.3 1.3h-9a1.3 1.3 0 01-1.3-1.3V4.3z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+            <span>工作台</span>
+            <span class="dir-group-count">2</span>
+          </summary>
+          <div class="dir-group-items">
+            <button type="button" class="dir-item" data-workspace="action" data-group="工作台" data-ver-badge="1211 · 1218" aria-pressed="true"><svg class="ws-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.2" y="2.5" width="11.6" height="11" rx="2.2" stroke="currentColor" stroke-width="1.4"/><path d="M5 6.2h6M5 9.6h3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>行动工作台</button>
+            <button type="button" class="dir-item" data-workspace="ai-create" data-group="工作台" data-ver-badge="1211" aria-pressed="false"><svg class="ws-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8l1.35 3.65L13 6.8l-3.65 1.35L8 11.8 6.65 8.15 3 6.8l3.65-1.35L8 1.8z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M12.6 11.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5.5-1.3z" fill="currentColor"/></svg>AI创作工作台</button>
+          </div>
+        </details>
+      </nav>
+      <div class="dir-panel-foot">按一级菜单分组，后续可扩展更多模块 PRD</div>
+    </aside>
+
+    <!-- 行动工作台：点阵画布（1211 动态原型 + 外部 SVG 贝塞尔引线标注）+ 可拖拽分隔条 + 右侧一体化 PRD -->
+    <main class="living-review" id="living-review" data-active-pane="prototype" data-docs="open" data-annotate="on">
+    <section class="panel living-stage" aria-label="1211 动态原型舞台">
+      <header class="panel-bar living-stage-bar">
+        <div class="living-scene-picker">
+          <span class="scene-picker-label">当前画面</span>
+          <select id="living-screen-select" class="scene-select" aria-label="切换场景"></select>
+        </div>
+        <div class="panel-actions">
+          <div class="stage-zoom-group" role="group" aria-label="原型缩放">
+            <button type="button" id="stage-zoom-out" title="缩小">−</button>
+            <span id="stage-scale-label" class="scale-label">100%</span>
+            <button type="button" id="stage-zoom-in" title="放大">+</button>
+            <button type="button" id="stage-zoom-fit" title="恢复自适应">适应</button>
+          </div>
+          <button type="button" id="living-zoom-lightbox" class="light-btn">1211 设计图</button>
+        </div>
+      </header>
+      <div class="stage-dot-canvas" id="living-stage-canvas">
+        <div class="stage-inner" id="stage-inner">
+          <div class="stage-frame-box" id="stage-frame-box">
+            <iframe id="living-demo-frame" src="action-1211-demo.html" title="行动工作台 1211 动态原型"></iframe>
+          </div>
+          <div class="stage-overlay" id="living-stage-overlay">
+            <svg class="stage-bezier-svg" id="stage-bezier-svg"></svg>
+            <div class="stage-markers-layer" id="stage-markers-layer"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="split-resizer" id="split-resizer" role="separator" aria-orientation="vertical" aria-label="左右拖动调整宽度" title="左右拖动调整栏宽"></div>
+
+    <aside class="panel living-sidebar" id="living-sidebar" aria-label="本页批注与产品方案">
+      <div class="living-pane">
+        <header class="panel-bar living-side-bar">
+          <h2 id="solution-heading">1211 版本 · PRD</h2>
+        </header>
+        <div id="living-logic-body" class="living-scroll living-logic-body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 历史链接与 AI创作工作台兼容视图 -->
+  <main class="review" id="review" data-active-pane="prototype" data-docs="open" data-annotate="on" hidden>
     <section class="panel prototype-panel" id="stage-panel" aria-label="交互原型">
       <header class="panel-bar">
         <h2 id="stage-heading">交互原型</h2>
@@ -90,6 +181,8 @@
       <div id="validator" class="validator" hidden></div>
     </section>
   </main>
+  </div>
+
   <dialog id="design-lightbox" class="design-lightbox" aria-label="设计稿预览">
     <div class="lightbox-toolbar">
       <p id="lightbox-caption">设计稿</p>
@@ -106,6 +199,7 @@
       <img id="lightbox-image" alt="">
     </div>
   </dialog>
-  <noscript><p>请启用 JavaScript 以切换工作台、版本并查看评审页面。</p></noscript>
+
+  <noscript><p>请启用 JavaScript 以查看 PRD 与标注。</p></noscript>
 </body>
 </html>

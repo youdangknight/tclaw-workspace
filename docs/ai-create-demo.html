@@ -1,0 +1,2426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TCLaw AI创作工作台 · 1211 动态原型</title>
+  <script src="ai-create-prd-data.js"></script>
+  <style>
+    :root {
+      --ink: #18181b;
+      --body: #3f3f46;
+      --muted: #71717a;
+      --soft: #a1a1aa;
+      --line: #e4e4e7;
+      --line-soft: #f1f1f4;
+      --bg-side: #f7f7f9;
+      --blue: #2563eb;
+      --purple: #6344f5;
+      --purple-soft: #f3f0ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      color: var(--ink);
+      background: #fff;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { border: 0; background: none; cursor: pointer; padding: 0; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    [hidden] { display: none !important; }
+    svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: middle; }
+
+    /* 宿主壳：左侧边栏 + 右侧主区 */
+    .shell {
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr);
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .sys-side {
+      background: var(--bg-side);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 10px 8px 8px;
+    }
+    .mac-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px 10px;
+    }
+    .mac-dots span { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .mac-dots .d1 { background: #ff5f57; }
+    .mac-dots .d2 { background: #febc2e; }
+    .mac-dots .d3 { background: #28c840; }
+    .sys-tools { margin-left: auto; display: flex; gap: 6px; color: var(--muted); }
+    .sys-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 10px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .sys-beta {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 0 5px;
+      border-radius: 5px;
+    }
+    .sys-nav { display: grid; gap: 2px; }
+    .sys-nav button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: var(--body);
+    }
+    .sys-nav button:hover { background: #ededf1; }
+    .sys-nav button.is-active {
+      background: #e9eaee;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .chat-list-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-list-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px 8px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+    .chat-list-tabs .active-tab { color: var(--ink); font-weight: 600; }
+    .chat-list-tabs .plus-sm {
+      margin-left: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: #ececef;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+    }
+    .chat-items {
+      flex: 1;
+      overflow: auto;
+      display: grid;
+      gap: 3px;
+      align-content: start;
+      scrollbar-width: thin;
+    }
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .chat-item:hover, .chat-item.is-cur { background: #eaeaef; }
+    .chat-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #c4b5fd, #93c5fd);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #312e81;
+      flex: none;
+    }
+    .chat-item-body { min-width: 0; flex: 1; }
+    .chat-item-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink); }
+    .chat-item-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sys-profile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 6px 2px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+    }
+    .avatar-u {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    /* 主区域 */
+    .main-area {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+
+    /* 顶部工作台切换栏 */
+    .wb-topbar {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 11px 22px 10px;
+      border-bottom: 1px solid var(--line-soft);
+      flex: none;
+      background: #fff;
+    }
+    .wb-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex: 1;
+    }
+    .wb-tab {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 3px 0;
+      position: relative;
+      white-space: nowrap;
+    }
+    .wb-tab.is-active {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .wb-tab.is-active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 2px;
+      background: var(--ink);
+      border-radius: 2px;
+    }
+    .wb-setting-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      color: var(--body);
+    }
+
+    /* AI创作工作台滚动区 */
+    .create-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 28px 32px;
+      scrollbar-width: thin;
+      position: relative;
+    }
+
+    /* Hero 标题区 */
+    .hero-box {
+      max-width: 720px;
+      margin: 4px auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 4px 12px;
+    }
+    .hero-text h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.32;
+      color: #111827;
+      letter-spacing: -0.01em;
+    }
+    .hero-accent {
+      background: linear-gradient(90deg, #2563eb 0%, #6344f5 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-left: 5px;
+    }
+    .hero-spark {
+      display: inline-block;
+      color: #3b82f6;
+      font-size: 18px;
+      vertical-align: 2px;
+    }
+    .hero-illu {
+      position: relative;
+      width: 112px;
+      height: 70px;
+      flex: none;
+    }
+    .illu-card {
+      position: absolute;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #dbeafe;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.12);
+      display: grid;
+      place-items: center;
+    }
+    .illu-1 { width: 38px; height: 32px; left: 4px; top: 18px; transform: rotate(-10deg); background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #2563eb; }
+    .illu-2 { width: 34px; height: 28px; left: 40px; top: 4px; transform: rotate(8deg); background: linear-gradient(135deg, #eff6ff, #e0e7ff); color: #4f46e5; }
+    .illu-3 { width: 34px; height: 34px; left: 66px; top: 24px; transform: rotate(-6deg); background: linear-gradient(135deg, #eef2ff, #dbeafe); color: #3b82f6; }
+    .illu-4 { width: 36px; height: 32px; left: 28px; top: 34px; transform: rotate(6deg); background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #2563eb; }
+
+    /* 创作输入框白卡 */
+    .composer-wrap {
+      max-width: 720px;
+      margin: 0 auto 20px;
+      position: relative;
+      z-index: 10;
+    }
+    .composer-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      padding: 12px 14px 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .composer-card:focus-within {
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 24px rgba(37, 99, 235, 0.09);
+    }
+
+    /* 空态单行（左上传 + 右文本） vs 有图上下两段 */
+    .composer-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .composer-body.is-stacked {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 图片参考图上传条 */
+    .upload-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: none;
+    }
+    .upload-slot-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      background: #f1f3f6;
+      border: 1px dashed #d4d8e1;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .upload-slot-btn:hover {
+      background: #e9edf4;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+    .upload-slot-btn span { font-size: 10px; line-height: 1.1; }
+
+    .ref-thumb {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      flex: none;
+    }
+    .ref-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ref-thumb-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.32);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+      color: #fff;
+      font-size: 10px;
+    }
+    .ref-thumb:hover .ref-thumb-mask { opacity: 1; }
+    .ref-thumb-del {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      display: none;
+      place-items: center;
+      z-index: 2;
+    }
+    .ref-thumb:hover .ref-thumb-del { display: grid; }
+    .ref-thumb.is-loading .ref-thumb-del { display: none !important; }
+    .ref-thumb.is-loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+    }
+    .ref-spinner {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      z-index: 2;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 视频首尾帧上传槽 */
+    .frames-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+    .frame-slot {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      background: #f1f3f6;
+      border: 1px dashed #d4d8e1;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .frame-slot:hover { background: #e9edf4; border-color: #94a3b8; color: #475569; }
+    .frame-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .frame-slot .frame-tag {
+      position: absolute;
+      left: 3px;
+      bottom: 3px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff;
+      font-size: 9.5px;
+      line-height: 1.4;
+    }
+    .frame-slot.is-empty .frame-tag {
+      position: static;
+      background: none;
+      color: inherit;
+      font-size: 10px;
+    }
+    .frame-slot .ref-thumb-del { top: 2px; right: 2px; }
+    .frame-slot:hover .ref-thumb-del { display: grid; }
+    .swap-frames-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      color: #64748b;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .swap-frames-btn:hover { background: #f1f5f9; color: var(--ink); }
+
+    /* 文本框（自适应增高 + 最大高度 324px） */
+    .prompt-textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 56px;
+      max-height: 324px;
+      border: 0;
+      outline: 0;
+      resize: none;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: transparent;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    .prompt-textarea::placeholder { color: #9ca3af; }
+
+    /* 底部工具栏 */
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 2px;
+      flex-wrap: wrap;
+    }
+    .mode-pills {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: #f1f3f6;
+      gap: 2px;
+    }
+    .mode-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+    }
+    .mode-pill.is-active {
+      background: #fff;
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .param-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .param-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: #475569;
+      background: transparent;
+      transition: background 0.14s, color 0.14s;
+    }
+    .param-btn:hover, .param-btn.is-open {
+      background: #f1f5f9;
+      color: var(--ink);
+    }
+    .param-btn .spark-dot { color: #7c3aed; font-size: 12px; }
+    .param-btn .chev { width: 12px; height: 12px; color: #94a3b8; }
+
+    .send-circle {
+      margin-left: auto;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #18181b;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .send-circle:hover:not(:disabled) { background: #09090b; transform: scale(1.04); }
+    .send-circle:disabled {
+      background: #e5e7eb;
+      color: #a1a1aa;
+      opacity: 1;
+    }
+
+    /* 参数弹出面板层 */
+    .popovers-layer {
+      position: relative;
+      height: 0;
+      z-index: 30;
+    }
+    .popover-card {
+      position: absolute;
+      top: 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+      padding: 12px;
+    }
+    .pop-title {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 0 0 7px;
+      font-weight: 600;
+    }
+
+    /* 比例网格 */
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .ratio-grid.cols-6 { grid-template-columns: repeat(6, 1fr); }
+    .ratio-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: #f8fafc;
+      font-size: 10.5px;
+      color: #475569;
+    }
+    .ratio-item:hover { background: #f1f5f9; }
+    .ratio-item.is-active {
+      background: #fff;
+      border-color: var(--ink);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .ratio-icon {
+      border: 1.4px solid currentColor;
+      border-radius: 2px;
+      display: block;
+    }
+
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 8px;
+      background: #f1f3f6;
+      margin-bottom: 10px;
+    }
+    .seg-bar.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      color: #64748b;
+      text-align: center;
+    }
+    .seg-btn.is-active {
+      background: #fff;
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .wh-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .wh-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #f4f5f7;
+      border: 1px solid #e5e7eb;
+    }
+    .wh-box span { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .wh-box input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      outline: 0;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+    }
+    .wh-lock {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: #475569;
+    }
+    .wh-lock.is-locked { color: var(--blue); background: #eff6ff; }
+    .px-unit { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* 模型列表浮层 */
+    .model-list { display: grid; gap: 3px; }
+    .model-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 8px;
+      transition: background 0.12s;
+    }
+    .model-opt:hover { background: #f4f5f7; }
+    .model-opt.is-active { background: #f1f5f9; }
+    .model-opt-info { flex: 1; min-width: 0; }
+    .model-opt-name { font-size: 12.5px; font-weight: 650; color: var(--ink); }
+    .model-opt-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-check { color: var(--blue); font-weight: 700; opacity: 0; }
+    .model-opt.is-active .model-check { opacity: 1; }
+
+    /* 时长滑杆浮层 */
+    .dur-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dur-row input[type="range"] { flex: 1; accent-color: #18181b; }
+    .dur-val-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    /* 瀑布流案例墙（直接接在输入框下方，无分类栏） */
+    .waterfall-grid {
+      column-count: 4;
+      column-gap: 12px;
+      max-width: 840px;
+      margin: 0 auto;
+    }
+    .case-card {
+      position: relative;
+      break-inside: avoid;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f1f5f9;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+    }
+    .case-media-wrap {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+    .case-card img,
+    .case-card video {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      object-fit: cover;
+    }
+    .case-card:hover img,
+    .case-card:hover video {
+      transform: scale(1.08);
+    }
+    .case-video-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.68);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    .case-hover-mask {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 40%, rgba(15, 23, 42, 0.72) 100%);
+      opacity: 0;
+      transition: opacity 0.2s ease, background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px;
+    }
+    .case-card:hover .case-hover-mask { opacity: 1; }
+    .case-hover-title {
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 7px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      line-height: 1.35;
+    }
+    .case-remix-btn {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+    .case-remix-btn:hover {
+      background: #18181b;
+      transform: translateY(-1px);
+    }
+
+    /* 案例详情弹窗 */
+    .case-modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(3px);
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .case-modal-wrap {
+      position: relative;
+      width: min(880px, 95vw);
+      height: min(620px, 88vh);
+    }
+    .case-modal-close {
+      position: absolute;
+      top: -8px;
+      right: -36px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(30, 41, 59, 0.85);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+    .case-modal-close:hover { background: #0f172a; }
+    .case-modal-card {
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      border-radius: 14px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    }
+    .modal-media-pane {
+      position: relative;
+      background: #f1f5f9;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      min-height: 0;
+    }
+    .modal-media-pane img,
+    .modal-media-pane video {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      object-fit: contain;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      background: #000;
+    }
+    .modal-nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      z-index: 3;
+    }
+    .modal-nav-arrow:hover { background: rgba(15, 23, 42, 0.78); }
+    .modal-nav-arrow.prev { left: 10px; }
+    .modal-nav-arrow.next { right: 10px; }
+
+    .modal-info-pane {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #fff;
+    }
+    .modal-info-title {
+      margin: 0 0 10px;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .modal-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .meta-tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .orig-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .orig-thumb-wrap {
+      position: relative;
+      width: 22px;
+      height: 22px;
+    }
+    .orig-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .orig-hover-pop {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 112px;
+      padding: 4px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.24);
+      display: none;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .orig-hover-pop img {
+      width: 100%;
+      height: 104px;
+      object-fit: cover;
+      border-radius: 7px;
+      display: block;
+    }
+    .orig-hover-pop span {
+      display: block;
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .orig-thumb-wrap:hover .orig-hover-pop { display: block; }
+
+    .modal-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .btn-copy-prompt {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-copy-prompt:hover { background: #f8fafc; }
+    .btn-remix-solid {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #18181b;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-remix-solid:hover { background: #09090b; }
+
+    .modal-prompt-box {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      scrollbar-width: thin;
+    }
+    .modal-prompt-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .modal-prompt-text {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #334155;
+      white-space: pre-wrap;
+      user-select: text;
+    }
+
+    /* ============== 发送进入 TCLaw 默认对话流 ============== */
+    .chat-handoff-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background: #fff;
+    }
+    .chat-handoff-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 22px;
+      border-bottom: 1px solid var(--line-soft);
+      background: #fff;
+    }
+    .btn-back-create {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--body);
+      background: #f8fafc;
+    }
+    .btn-back-create:hover { background: #f1f5f9; color: var(--ink); }
+    .chat-handoff-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .chat-handoff-badge { font-size: 11px; color: var(--blue); background: #eff6ff; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: thin;
+    }
+    .chat-msg { display: flex; flex-direction: column; gap: 6px; max-width: 780px; width: 100%; margin: 0 auto; }
+    .chat-msg.is-user { align-items: flex-end; }
+    .chat-msg-card {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      max-width: 82%;
+    }
+    .chat-msg.is-user .chat-msg-card {
+      background: #f4f4f6;
+      border: 1px solid #e4e4e7;
+      color: var(--ink);
+    }
+    .chat-msg.is-ai .chat-msg-card {
+      background: #f8fbff;
+      border: 1px solid #dbeafe;
+      color: var(--body);
+      max-width: 88%;
+    }
+    .chat-param-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 7px;
+    }
+    .chat-param-chip {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      font-weight: 600;
+    }
+    .chat-att-strip {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .chat-att-strip img {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid #e2e8f0;
+    }
+    .chat-result-media {
+      margin-top: 9px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #dbeafe;
+      max-width: 340px;
+      background: #0f172a;
+    }
+    .chat-result-media img,
+    .chat-result-media video {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 默认通用对话底部输入框（无图片/视频专属栏） */
+    .default-chat-composer-wrap {
+      padding: 10px 44px 16px;
+      border-top: 1px solid var(--line-soft);
+      background: #fff;
+    }
+    .default-chat-composer {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 14px;
+      border: 1px solid #d4d4d8;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .default-chat-composer input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      font-size: 13px;
+      background: transparent;
+    }
+    .default-chat-hint {
+      max-width: 780px;
+      margin: 5px auto 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .demo-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #18181b;
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 80;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- 左侧宿主边栏 -->
+    <aside class="sys-side">
+      <div class="mac-dots">
+        <span class="d1"></span><span class="d2"></span><span class="d3"></span>
+        <div class="sys-tools">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 11.5v.1M6.5 6.3a1.6 1.6 0 1 1 2.5 1.3c-.6.4-1 .8-1 1.5"/></svg>
+          <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M13 13l-2.5-2.5"/></svg>
+        </div>
+      </div>
+      <div class="sys-brand">
+        <span>实业 AI 工作台</span>
+        <span class="sys-beta">Beta</span>
+      </div>
+      <nav class="sys-nav" id="sys-nav">
+        <button type="button" data-nav="chat">
+          <svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5h-5l-3.5 2.5V11H2.5z"/></svg>
+          <span>当前任务</span>
+        </button>
+        <button type="button">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.2"/></svg>
+          <span>定时任务</span>
+        </button>
+        <button type="button" data-nav="workbench" class="is-active">
+          <svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.8"/><path d="M6 3v10M9.5 3v10"/></svg>
+          <span>工作台</span>
+        </button>
+        <button type="button">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="4" r="1.5"/><circle cx="4" cy="11.5" r="1.5"/><circle cx="12" cy="11.5" r="1.5"/><path d="M7 5.2L4.8 10M9 5.2l2.2 4.8M5.5 11.5h5"/></svg>
+          <span>项目</span>
+        </button>
+        <button type="button">
+          <svg viewBox="0 0 16 16"><path d="M8 2l1.6 3.7L13.5 7l-3.9 1.3L8 12l-1.6-3.7L2.5 7l3.9-1.3z"/></svg>
+          <span>技能·伙伴·连接器</span>
+        </button>
+        <button type="button">
+          <svg viewBox="0 0 16 16"><path d="M3 4h4l1 1.5h5V13H3z"/></svg>
+          <span>AI资产库</span>
+        </button>
+      </nav>
+
+      <div class="chat-list-box">
+        <div class="chat-list-tabs">
+          <span class="active-tab">全部对话</span>
+          <span>未读99+</span>
+          <span>待处理</span>
+          <span>@我</span>
+          <span class="plus-sm">+</span>
+        </div>
+        <div class="chat-items">
+          <div class="chat-item is-cur">
+            <div class="chat-avatar">梁</div>
+            <div class="chat-item-body">
+              <div class="chat-item-top"><span>梁梦欣</span><span>12:00</span></div>
+              <div class="chat-item-sub">[5条]发给你了哦~</div>
+            </div>
+          </div>
+          <div class="chat-item">
+            <div class="chat-avatar">AI</div>
+            <div class="chat-item-body">
+              <div class="chat-item-top"><span>品牌海报设计</span><span>11:28</span></div>
+              <div class="chat-item-sub">已生成 2K 主图与文案区…</div>
+            </div>
+          </div>
+          <div class="chat-item">
+            <div class="chat-avatar">梁</div>
+            <div class="chat-item-body">
+              <div class="chat-item-top"><span>梁梦欣</span><span>昨天</span></div>
+              <div class="chat-item-sub">[视频]首尾帧转场已确认</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sys-profile">
+        <div class="avatar-u">王</div>
+        <span>王敏</span>
+      </div>
+    </aside>
+
+    <!-- 主区 -->
+    <div class="main-area">
+      <!-- 创作台首页视图 -->
+      <div class="create-view" id="create-view" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <header class="wb-topbar">
+          <div class="wb-tabs" data-prd="ai-top-tabs">
+            <button type="button" class="wb-tab">行动工作台</button>
+            <button type="button" class="wb-tab">智能流程工作台</button>
+            <button type="button" class="wb-tab is-active">AI创作工作台</button>
+          </div>
+          <button type="button" class="wb-setting-btn" title="导航设置">
+            <svg viewBox="0 0 16 16"><path d="M2 4.5h12M2 8h12M2 11.5h12"/><circle cx="5.5" cy="4.5" r="1.4" fill="#fff"/><circle cx="10.5" cy="8" r="1.4" fill="#fff"/><circle cx="6.5" cy="11.5" r="1.4" fill="#fff"/></svg>
+          </button>
+        </header>
+
+        <div class="create-scroll" id="create-scroll">
+          <!-- Hero -->
+          <div class="hero-box" data-prd="ai-hero-title">
+            <div class="hero-text">
+              <h1>你的<span class="hero-accent">AI设计师</span> <span class="hero-spark">✦</span><br>今天有什么可以帮你？</h1>
+            </div>
+            <div class="hero-illu" aria-hidden="true">
+              <div class="illu-card illu-1">
+                <svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.5" cy="6.5" r="1"/><path d="M3 11l3-3 2.5 2 2-2 2.5 3"/></svg>
+              </div>
+              <div class="illu-card illu-2">
+                <svg viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M6.5 6l4 2-4 2z" fill="currentColor" stroke="none"/></svg>
+              </div>
+              <div class="illu-card illu-3">
+                <svg viewBox="0 0 16 16"><circle cx="6" cy="11" r="2"/><path d="M8 11V4l5-1v6.5"/><circle cx="11" cy="10" r="2"/></svg>
+              </div>
+              <div class="illu-card illu-4">
+                <svg viewBox="0 0 16 16"><path d="M3.5 2.5h6.5l2.5 2.5v8.5h-9z"/><path d="M6 7.5h4M6 10h4"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- 创作输入框 -->
+          <div class="composer-wrap">
+            <div class="composer-card" id="composer-card">
+              <div class="composer-body" id="composer-body">
+                <!-- 图片参考图区 -->
+                <div id="img-upload-wrap" data-prd="ai-img-upload-states" style="display:inline-flex;max-width:100%;">
+                  <div class="upload-strip" id="img-upload-strip" data-prd="ai-img-upload">
+                    <!-- 动态渲染 -->
+                  </div>
+                </div>
+
+                <!-- 视频首尾帧区 -->
+                <div id="vid-frames-wrap" data-prd="ai-vid-frame-states" style="display:inline-flex;" hidden>
+                  <div class="frames-pair" id="vid-frames-pair" data-prd="ai-vid-frames">
+                    <!-- 动态渲染 -->
+                  </div>
+                </div>
+
+                <!-- 文本域 -->
+                <textarea id="prompt-input" class="prompt-textarea" data-prd="ai-img-maxheight" rows="2" placeholder="输入提示词，开始你的创作"></textarea>
+              </div>
+
+              <div class="composer-bar">
+                <div data-prd="ai-vid-mode" style="display:inline-flex;">
+                  <div class="mode-pills" id="mode-pills" data-prd="ai-mode-switch">
+                    <button type="button" class="mode-pill is-active" data-set-mode="image">图像</button>
+                    <button type="button" class="mode-pill" data-set-mode="video">视频</button>
+                  </div>
+                </div>
+
+                <!-- 图像参数组 -->
+                <div class="param-group" id="img-param-group" data-prd="ai-img-params">
+                  <button type="button" class="param-btn" id="btn-img-model">
+                    <span class="spark-dot">✦</span>
+                    <span>模型 <strong id="lbl-img-model">Nano Banana 2</strong></span>
+                    <svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                  <button type="button" class="param-btn" id="btn-img-ratio">
+                    <svg viewBox="0 0 16 16" style="width:13px;height:13px;"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+                    <span><strong id="lbl-img-ratio">1:1</strong> | <span id="lbl-img-clarity">高清2K</span></span>
+                    <svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                </div>
+
+                <!-- 视频参数组 -->
+                <div class="param-group" id="vid-param-group" data-prd="ai-vid-params" hidden>
+                  <button type="button" class="param-btn" id="btn-vid-model">
+                    <span class="spark-dot">✦</span>
+                    <span>模型 <strong id="lbl-vid-model">Seedance 2.5</strong></span>
+                    <svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                  <button type="button" class="param-btn" id="btn-vid-res">
+                    <svg viewBox="0 0 16 16" style="width:13px;height:13px;"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+                    <span><strong id="lbl-vid-ratio">1:1</strong> | <span id="lbl-vid-res">720p</span></span>
+                    <svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                  <button type="button" class="param-btn" id="btn-vid-dur">
+                    <svg viewBox="0 0 16 16" style="width:13px;height:13px;"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1"/></svg>
+                    <span id="lbl-vid-dur">5s</span>
+                    <svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                </div>
+
+                <button type="button" class="send-circle" id="btn-send" data-prd="ai-send-btn" disabled title="发送调用 TCLaw 能力">
+                  <svg viewBox="0 0 16 16"><path d="M13.5 2.5L7 9M13.5 2.5l-4 11-2.5-4.5L2.5 6.5z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 弹出参数浮层 -->
+            <div class="popovers-layer" id="popovers-layer">
+              <!-- 图像：比例与分辨率 -->
+              <div class="popover-card" id="pop-img-ratio" data-prd="ai-ratio-panel" style="left:0;width:330px;" hidden>
+                <p class="pop-title">选择比例</p>
+                <div class="ratio-grid" id="img-ratio-grid"></div>
+                <p class="pop-title">选择分辨率</p>
+                <div class="seg-bar" id="img-clarity-seg">
+                  <button type="button" class="seg-btn is-active" data-clarity="高清2K">高清2K</button>
+                  <button type="button" class="seg-btn" data-clarity="超清4K">超清4K</button>
+                </div>
+                <div class="wh-row">
+                  <div class="wh-box"><span>W</span><input type="number" id="input-w" value="2304" min="512" max="4096"></div>
+                  <button type="button" class="wh-lock is-locked" id="btn-wh-lock" title="锁定比例联动">
+                    <svg viewBox="0 0 16 16"><path d="M6.5 9.5a2.5 2.5 0 0 1 0-3.5l1.5-1.5a2.5 2.5 0 0 1 3.5 3.5l-.8.8M9.5 6.5a2.5 2.5 0 0 1 0 3.5L8 11.5a2.5 2.5 0 0 1-3.5-3.5l.8-.8"/></svg>
+                  </button>
+                  <div class="wh-box"><span>H</span><input type="number" id="input-h" value="2304" min="512" max="4096"></div>
+                  <span class="px-unit">PX</span>
+                </div>
+              </div>
+
+              <!-- 图像：模型选择 -->
+              <div class="popover-card" id="pop-img-model" data-prd="ai-model-panel" style="right:0;width:360px;" hidden>
+                <p class="pop-title">选择模型</p>
+                <div class="model-list" id="img-model-list"></div>
+              </div>
+
+              <!-- 视频：分辨率与比例 -->
+              <div class="popover-card" id="pop-vid-res" data-prd="ai-vid-res-panel" style="left:0;width:248px;" hidden>
+                <p class="pop-title">分辨率</p>
+                <div class="seg-bar cols-3" id="vid-res-seg">
+                  <button type="button" class="seg-btn" data-vres="480p">480p</button>
+                  <button type="button" class="seg-btn is-active" data-vres="720p">720p</button>
+                  <button type="button" class="seg-btn" data-vres="1080p">1080p</button>
+                </div>
+                <p class="pop-title">视频比例</p>
+                <div class="ratio-grid cols-6" id="vid-ratio-grid" style="margin-bottom:0;"></div>
+              </div>
+
+              <!-- 视频：时长滑杆 -->
+              <div class="popover-card" id="pop-vid-dur" data-prd="ai-vid-dur-panel" style="left:258px;width:214px;" hidden>
+                <p class="pop-title">视频时长</p>
+                <div class="dur-row">
+                  <input type="range" id="vid-dur-range" min="4" max="12" step="1" value="5">
+                  <div class="dur-val-box"><span id="vid-dur-num">5</span><span>秒</span></div>
+                </div>
+              </div>
+
+              <!-- 视频：模型选择 -->
+              <div class="popover-card" id="pop-vid-model" data-prd="ai-vid-model-panel" style="right:0;width:236px;" hidden>
+                <p class="pop-title">选择模型</p>
+                <div class="model-list" id="vid-model-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 瀑布流案例墙（按模式直接切换图像/视频案例） -->
+          <div id="waterfall-wrap" data-prd="ai-vid-waterfall">
+            <div class="waterfall-grid" id="waterfall-grid" data-prd="ai-waterfall-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 发送后：TCLaw 默认对话视图（无独立图片/视频对话框） -->
+      <div class="chat-handoff-view" id="chat-handoff-view" hidden>
+        <header class="chat-handoff-bar">
+          <button type="button" class="btn-back-create" id="btn-back-create">← 返回 AI创作工作台</button>
+          <span class="chat-handoff-title" id="chat-session-title">新创作任务</span>
+          <span class="chat-handoff-badge">TCLaw 默认对话能力</span>
+        </header>
+        <div class="chat-stream" id="chat-stream"></div>
+        <form class="default-chat-composer-wrap" id="default-chat-form">
+          <div class="default-chat-composer" data-prd="ai-chat-default-input">
+            <input type="text" id="default-chat-input" placeholder="继续向 TCLaw 对话调整画面细节、文案或导出…" autocomplete="off">
+            <button type="submit" class="send-circle" id="btn-default-send" style="width:28px;height:28px;">
+              <svg viewBox="0 0 16 16"><path d="M13.5 2.5L7 9M13.5 2.5l-4 11-2.5-4.5L2.5 6.5z"/></svg>
+            </button>
+          </div>
+          <div class="default-chat-hint">点击「发送」后直接调用 TCLaw 能力并回落到标准默认对话框，不再分设图片/视频专属输入栏。</div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 案例详情弹窗 -->
+  <div class="case-modal-mask" id="case-modal" hidden>
+    <div class="case-modal-wrap">
+      <button type="button" class="case-modal-close" id="btn-modal-close" title="关闭">✕</button>
+      <div class="case-modal-card">
+        <div class="modal-media-pane" data-prd="ai-modal-media">
+          <button type="button" class="modal-nav-arrow prev" id="btn-modal-prev" title="上一条">‹</button>
+          <div id="modal-media-host" style="display:grid;place-items:center;width:100%;height:100%;"></div>
+          <button type="button" class="modal-nav-arrow next" id="btn-modal-next" title="下一条">›</button>
+        </div>
+        <div class="modal-info-pane">
+          <h2 class="modal-info-title" id="modal-title">—</h2>
+          <div class="modal-meta-row" id="modal-meta-row" data-prd="ai-modal-meta"></div>
+          <div class="modal-actions-row">
+            <button type="button" class="btn-copy-prompt" id="btn-modal-copy" data-prd="ai-modal-copy">
+              <svg viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v.5"/></svg>
+              <span>复制提示词</span>
+            </button>
+            <button type="button" class="btn-remix-solid" id="btn-modal-remix" data-prd="ai-modal-remix">
+              <span>✦</span>
+              <span>做同款</span>
+            </button>
+          </div>
+          <div class="modal-prompt-box" data-prd="ai-modal-prompt">
+            <div class="modal-prompt-head"><span style="color:#6366f1;">✦</span> 提示词</div>
+            <p class="modal-prompt-text" id="modal-prompt-text"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-toast" id="demo-toast" hidden></div>
+
+  <script>
+    const PRD_DATA = window.AI_CREATE_LIVING_PRD;
+    const ALL_CASES = PRD_DATA.cases;
+    const IMAGE_CASES = ALL_CASES.filter(c => c.mediaType === "图片");
+    const VIDEO_CASES = ALL_CASES.filter(c => c.mediaType === "视频");
+
+    const IMAGE_RATIOS = [
+      { id: "1:1", w: 12, h: 12 },
+      { id: "21:9", w: 16, h: 7 },
+      { id: "16:9", w: 15, h: 9 },
+      { id: "4:3", w: 14, h: 10 },
+      { id: "3:2", w: 14, h: 9 },
+      { id: "3:4", w: 10, h: 13 },
+      { id: "9:16", w: 9, h: 15 },
+      { id: "9:21", w: 7, h: 16 }
+    ];
+    const VIDEO_RATIOS = [
+      { id: "21:9", w: 16, h: 7 },
+      { id: "16:9", w: 15, h: 9 },
+      { id: "4:3", w: 14, h: 10 },
+      { id: "1:1", w: 12, h: 12 },
+      { id: "3:4", w: 10, h: 13 },
+      { id: "9:16", w: 9, h: 15 }
+    ];
+
+    const PIN_SPEC = {
+      "ai-top-tabs": { n: 1, scene: "home-image", ver: "1211" },
+      "ai-hero-title": { n: 2, scene: "home-image", ver: "1211" },
+      "ai-img-upload": { n: 3, scene: "home-image", ver: "1211" },
+      "ai-mode-switch": { n: 4, scene: "home-image", ver: "1211" },
+      "ai-img-params": { n: 5, scene: "home-image", ver: "1211" },
+      "ai-send-btn": { n: 6, scene: "home-image", ver: "1211" },
+      "ai-waterfall-grid": { n: 7, scene: "home-image", ver: "1211" },
+
+      "ai-vid-frames": { n: 1, scene: "home-video", ver: "1211" },
+      "ai-vid-mode": { n: 2, scene: "home-video", ver: "1211" },
+      "ai-vid-params": { n: 3, scene: "home-video", ver: "1211" },
+      "ai-vid-waterfall": { n: 4, scene: "home-video", ver: "1211" },
+
+      "ai-img-upload-states": { n: 1, scene: "image-params", ver: "1211" },
+      "ai-img-maxheight": { n: 2, scene: "image-params", ver: "1211" },
+      "ai-ratio-panel": { n: 3, scene: "image-params", ver: "1211" },
+      "ai-model-panel": { n: 4, scene: "image-params", ver: "1211" },
+
+      "ai-vid-frame-states": { n: 1, scene: "video-params", ver: "1211" },
+      "ai-vid-res-panel": { n: 2, scene: "video-params", ver: "1211" },
+      "ai-vid-dur-panel": { n: 3, scene: "video-params", ver: "1211" },
+      "ai-vid-model-panel": { n: 4, scene: "video-params", ver: "1211" },
+
+      "ai-modal-media": { n: 1, scene: "case-detail", modal: "case-detail", ver: "1211" },
+      "ai-modal-meta": { n: 2, scene: "case-detail", modal: "case-detail", ver: "1211" },
+      "ai-modal-copy": { n: 3, scene: "case-detail", modal: "case-detail", ver: "1211" },
+      "ai-modal-remix": { n: 4, scene: "case-detail", modal: "case-detail", ver: "1211" },
+      "ai-modal-prompt": { n: 5, scene: "case-detail", modal: "case-detail", ver: "1211" },
+
+      "ai-chat-user-msg": { n: 1, scene: "chat-handoff", ver: "1211" },
+      "ai-chat-ai-reply": { n: 2, scene: "chat-handoff", ver: "1211" },
+      "ai-chat-default-input": { n: 3, scene: "chat-handoff", ver: "1211" }
+    };
+
+    const $ = id => document.getElementById(id);
+    const parentOrigin = location.protocol === "file:" ? "*" : location.origin;
+
+    const state = {
+      screenId: "home-image", // home-image | home-video | image-params | video-params | case-detail | chat-handoff
+      mode: "image",          // image | video
+      prompt: "",
+      imgModel: "Nano Banana 2",
+      imgRatio: "1:1",
+      imgClarity: "高清2K",
+      imgW: 2304,
+      imgH: 2304,
+      whLocked: true,
+      imgRefs: [],            // { src, loading }
+      vidModel: "Seedance 2.5",
+      vidRatio: "1:1",
+      vidRes: "720p",
+      vidDuration: 5,
+      vidFirstFrame: null,    // { src, loading }
+      vidLastFrame: null,     // { src, loading }
+      openPopovers: new Set(),
+      modalCaseId: null,
+      chatMessages: [],
+      annotate: true,
+      activePin: ""
+    };
+
+    let toastTimer = 0;
+    function showToast(msg) {
+      const el = $("demo-toast");
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+    }
+
+    // 仅在内容真正变化时才写入 DOM，避免图片/视频被反复重建导致频闪
+    function setHTML(el, html) {
+      if (el._lastHTML === html) return false;
+      el.innerHTML = html;
+      el._lastHTML = html;
+      return true;
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function notifyParent(type, payload = {}) {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type, ...payload }, parentOrigin);
+      }
+    }
+
+    function calcDimensions(ratioStr, clarity) {
+      const base = clarity === "超清4K" ? 4096 : 2304;
+      const [rw, rh] = (ratioStr || "1:1").split(":").map(Number);
+      if (!rw || !rh) return { w: base, h: base };
+      if (rw >= rh) {
+        return { w: base, h: Math.round((base * rh) / rw) };
+      }
+      return { w: Math.round((base * rw) / rh), h: base };
+    }
+
+    function syncTextareaHeight() {
+      const ta = $("prompt-input");
+      ta.style.height = "auto";
+      const nextH = Math.min(324, Math.max(56, ta.scrollHeight));
+      ta.style.height = nextH + "px";
+    }
+
+    function renderComposer() {
+      const isImg = state.mode === "image";
+      const ta = $("prompt-input");
+      ta.placeholder = isImg ? "输入提示词，开始你的创作" : "输入文字，描述你想创作的画面内容。";
+      if (ta.value !== state.prompt) ta.value = state.prompt;
+      syncTextareaHeight();
+
+      const modePills = $("mode-pills");
+      for (const btn of modePills.querySelectorAll("[data-set-mode]")) {
+        btn.classList.toggle("is-active", btn.dataset.setMode === state.mode);
+      }
+
+      $("img-param-group").hidden = !isImg;
+      $("vid-param-group").hidden = isImg;
+
+      // 图片参考图区
+      const imgStrip = $("img-upload-strip");
+      const vidPair = $("vid-frames-pair");
+      $("img-upload-wrap").hidden = !isImg;
+      $("vid-frames-wrap").hidden = isImg;
+
+      const body = $("composer-body");
+      if (isImg) {
+        const hasRefs = state.imgRefs.length > 0;
+        body.classList.toggle("is-stacked", hasRefs);
+        let html = state.imgRefs.map((item, idx) => `
+          <div class="ref-thumb ${item.loading ? "is-loading" : ""}" title="${item.loading ? "上传中…" : "点击预览，右上角可删除"}">
+            <img src="${esc(item.src)}" alt="参考图 ${idx + 1}">
+            ${item.loading ? `<span class="ref-spinner"></span>` : `
+              <div class="ref-thumb-mask">参考${idx + 1}</div>
+              <button type="button" class="ref-thumb-del" data-del-img="${idx}" title="移除">×</button>
+            `}
+          </div>
+        `).join("");
+        if (state.imgRefs.length < 4) {
+          html += `
+            <button type="button" class="upload-slot-btn" id="btn-add-img-ref" title="上传参考图（最多 4 张）">
+              <svg viewBox="0 0 16 16" style="width:18px;height:18px;"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1"/><path d="M3.5 11.5l3-3 2 2 2-2 2.5 3"/></svg>
+              ${hasRefs ? "" : "<span>参考图</span>"}
+            </button>
+          `;
+        }
+        setHTML(imgStrip, html);
+      } else {
+        body.classList.remove("is-stacked");
+        const renderSlot = (which, label, data) => {
+          if (!data) {
+            return `
+              <div class="frame-slot is-empty" data-upload-frame="${which}" title="上传${label}">
+                <svg viewBox="0 0 16 16" style="width:16px;height:16px;"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1"/><path d="M3.5 11.5l3-3 2 2 2-2 2.5 3"/></svg>
+                <span class="frame-tag">${label}</span>
+              </div>
+            `;
+          }
+          return `
+            <div class="frame-slot ${data.loading ? "is-loading" : ""}" data-upload-frame="${which}" title="${label}">
+              <img src="${esc(data.src)}" alt="${label}">
+              ${data.loading ? `<span class="ref-spinner"></span>` : `
+                <button type="button" class="ref-thumb-del" data-del-frame="${which}" title="移除${label}">×</button>
+                <span class="frame-tag">${label}</span>
+              `}
+            </div>
+          `;
+        };
+        setHTML(vidPair, `
+          ${renderSlot("first", "首帧", state.vidFirstFrame)}
+          <button type="button" class="swap-frames-btn" id="btn-swap-frames" title="互换首尾帧">⇄</button>
+          ${renderSlot("last", "尾帧", state.vidLastFrame)}
+        `);
+      }
+
+      // 参数标签文本
+      $("lbl-img-model").textContent = state.imgModel;
+      $("lbl-img-ratio").textContent = state.imgRatio;
+      $("lbl-img-clarity").textContent = state.imgClarity;
+
+      $("lbl-vid-model").textContent = state.vidModel;
+      $("lbl-vid-ratio").textContent = state.vidRatio;
+      $("lbl-vid-res").textContent = state.vidRes;
+      $("lbl-vid-dur").textContent = state.vidDuration + "s";
+
+      $("btn-img-ratio").classList.toggle("is-open", state.openPopovers.has("img-ratio"));
+      $("btn-img-model").classList.toggle("is-open", state.openPopovers.has("img-model"));
+      $("btn-vid-res").classList.toggle("is-open", state.openPopovers.has("vid-res"));
+      $("btn-vid-dur").classList.toggle("is-open", state.openPopovers.has("vid-dur"));
+      $("btn-vid-model").classList.toggle("is-open", state.openPopovers.has("vid-model"));
+
+      $("btn-send").disabled = !state.prompt.trim();
+    }
+
+    function renderPopovers() {
+      $("pop-img-ratio").hidden = !(state.mode === "image" && state.openPopovers.has("img-ratio"));
+      $("pop-img-model").hidden = !(state.mode === "image" && state.openPopovers.has("img-model"));
+      $("pop-vid-res").hidden = !(state.mode === "video" && state.openPopovers.has("vid-res"));
+      $("pop-vid-dur").hidden = !(state.mode === "video" && state.openPopovers.has("vid-dur"));
+      $("pop-vid-model").hidden = !(state.mode === "video" && state.openPopovers.has("vid-model"));
+
+      if (!$("pop-img-ratio").hidden) {
+        $("img-ratio-grid").innerHTML = IMAGE_RATIOS.map(r => `
+          <button type="button" class="ratio-item ${state.imgRatio === r.id ? "is-active" : ""}" data-pick-img-ratio="${r.id}">
+            <span class="ratio-icon" style="width:${r.w}px;height:${r.h}px;"></span>
+            <span>${r.id}</span>
+          </button>
+        `).join("");
+        for (const b of $("img-clarity-seg").querySelectorAll("[data-clarity]")) {
+          b.classList.toggle("is-active", b.dataset.clarity === state.imgClarity);
+        }
+        $("input-w").value = state.imgW;
+        $("input-h").value = state.imgH;
+        $("btn-wh-lock").classList.toggle("is-locked", state.whLocked);
+      }
+
+      if (!$("pop-img-model").hidden) {
+        $("img-model-list").innerHTML = PRD_DATA.models.image.map(m => `
+          <button type="button" class="model-opt ${state.imgModel === m.name ? "is-active" : ""}" data-pick-img-model="${esc(m.name)}">
+            <div class="model-opt-info">
+              <div class="model-opt-name">${esc(m.name)}</div>
+              <div class="model-opt-desc">${esc(m.desc)}</div>
+            </div>
+            <span class="model-check">✓</span>
+          </button>
+        `).join("");
+      }
+
+      if (!$("pop-vid-res").hidden) {
+        for (const b of $("vid-res-seg").querySelectorAll("[data-vres]")) {
+          b.classList.toggle("is-active", b.dataset.vres === state.vidRes);
+        }
+        $("vid-ratio-grid").innerHTML = VIDEO_RATIOS.map(r => `
+          <button type="button" class="ratio-item ${state.vidRatio === r.id ? "is-active" : ""}" data-pick-vid-ratio="${r.id}">
+            <span class="ratio-icon" style="width:${r.w}px;height:${r.h}px;"></span>
+            <span>${r.id}</span>
+          </button>
+        `).join("");
+      }
+
+      if (!$("pop-vid-dur").hidden) {
+        $("vid-dur-range").value = state.vidDuration;
+        $("vid-dur-num").textContent = state.vidDuration;
+      }
+
+      if (!$("pop-vid-model").hidden) {
+        $("vid-model-list").innerHTML = PRD_DATA.models.video.map(m => `
+          <button type="button" class="model-opt ${state.vidModel === m.name ? "is-active" : ""}" data-pick-vid-model="${esc(m.name)}">
+            <div class="model-opt-info">
+              <div class="model-opt-name">${esc(m.name)}</div>
+              <div class="model-opt-desc">${esc(m.desc)}</div>
+            </div>
+            <span class="model-check">✓</span>
+          </button>
+        `).join("");
+      }
+    }
+
+    function renderWaterfall() {
+      const grid = $("waterfall-grid");
+      const list = state.mode === "image" ? IMAGE_CASES : VIDEO_CASES;
+
+      const changed = setHTML(grid, list.map(c => {
+        const isVid = c.mediaType === "视频";
+        return `
+          <div class="case-card" data-open-case="${esc(c.id)}">
+            <div class="case-media-wrap">
+              ${isVid ? `
+                <video src="${esc(c.video)}" poster="${esc(c.cover)}" muted loop playsinline preload="metadata"></video>
+                <span class="case-video-badge">▶ ${esc(c.duration || "5s")}</span>
+              ` : `
+                <img src="${esc(c.cover)}" alt="${esc(c.title)}" loading="lazy">
+              `}
+              <div class="case-hover-mask">
+                <div class="case-hover-title">${esc(c.title)}</div>
+                <button type="button" class="case-remix-btn" data-remix-case="${esc(c.id)}">
+                  <span>✦</span><span>做同款</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join(""));
+      if (!changed) return;
+
+      // 视频卡片悬停自动静音播放，移出暂停复位
+      for (const card of grid.querySelectorAll(".case-card")) {
+        const vid = card.querySelector("video");
+        if (!vid) continue;
+        card.addEventListener("mouseenter", () => {
+          vid.play().catch(() => {});
+        });
+        card.addEventListener("mouseleave", () => {
+          vid.pause();
+        });
+      }
+    }
+
+    function renderCaseModal() {
+      const mask = $("case-modal");
+      if (!state.modalCaseId) {
+        mask.hidden = true;
+        setHTML($("modal-media-host"), "");
+        return;
+      }
+      const c = ALL_CASES.find(x => x.id === state.modalCaseId) || ALL_CASES[0];
+      mask.hidden = false;
+
+      if (c.mediaType === "视频") {
+        setHTML($("modal-media-host"), `
+          <video src="${esc(c.video)}" poster="${esc(c.cover)}" controls autoplay loop playsinline style="max-width:100%;max-height:540px;"></video>
+        `);
+      } else {
+        setHTML($("modal-media-host"), `
+          <img src="${esc(c.cover)}" alt="${esc(c.title)}">
+        `);
+      }
+
+      $("modal-title").textContent = c.title;
+      $("modal-prompt-text").textContent = c.prompt;
+
+      const origList = c.mediaType === "视频"
+        ? [
+            ...(c.firstFrame ? [{ src: c.firstFrame, label: "首帧" }] : []),
+            ...(c.lastFrame ? [{ src: c.lastFrame, label: "尾帧" }] : []),
+          ]
+        : (c.references || []).map((src, i) => ({ src, label: `原图 ${i + 1}` }));
+
+      setHTML($("modal-meta-row"), `
+        <span class="meta-tag">${esc(c.model)}</span>
+        <span class="meta-tag">${esc(c.ratio)}</span>
+        <span class="meta-tag">${esc(c.clarity)}</span>
+        ${c.duration ? `<span class="meta-tag">${esc(c.duration)}</span>` : ""}
+        ${origList.length ? `
+          <div class="orig-group">
+            <span>${c.mediaType === "视频" ? "首尾帧" : "原图"}</span>
+            ${origList.map(o => `
+              <div class="orig-thumb-wrap">
+                <img src="${esc(o.src)}" alt="${esc(o.label)}">
+                <div class="orig-hover-pop">
+                  <img src="${esc(o.src)}" alt="${esc(o.label)}">
+                  <span>${esc(o.label)}</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      `);
+    }
+
+    function renderChatHandoff() {
+      const inChat = state.screenId === "chat-handoff";
+      $("create-view").hidden = inChat;
+      $("chat-handoff-view").hidden = !inChat;
+      if (!inChat) return;
+
+      for (const btn of $("sys-nav").querySelectorAll("button")) {
+        btn.classList.toggle("is-active", btn.dataset.nav === "chat");
+      }
+
+      if (!state.chatMessages.length) {
+        const sampleCase = ALL_CASES[0];
+        state.chatMessages = [
+          {
+            role: "user",
+            prompt: sampleCase.prompt,
+            mode: "image",
+            params: [sampleCase.model, sampleCase.ratio, sampleCase.clarity],
+            atts: sampleCase.references.slice(0, 2)
+          },
+          {
+            role: "ai",
+            text: `已调用 TCLaw 图像生成能力（模型：${sampleCase.model}，规格：${sampleCase.ratio} · ${sampleCase.clarity}）完成生成。你可以直接在下方默认输入框继续说「换个暖色光」「加上产品卖点角标」来多轮微调。`,
+            mediaType: "图片",
+            mediaSrc: sampleCase.cover
+          }
+        ];
+      }
+
+      $("chat-session-title").textContent = state.chatMessages[0]?.mode === "video" ? "AI 视频创作任务" : "AI 图像创作任务";
+
+      let markedUser = false;
+      let markedAi = false;
+      setHTML($("chat-stream"), state.chatMessages.map(m => {
+        if (m.role === "user") {
+          const prdAttr = !markedUser ? (markedUser = true, 'data-prd="ai-chat-user-msg"') : "";
+          return `
+            <div class="chat-msg is-user">
+              <div class="chat-msg-card" ${prdAttr}>
+                ${m.params?.length ? `<div class="chat-param-chips">${m.params.map(p => `<span class="chat-param-chip">${esc(p)}</span>`).join("")}</div>` : ""}
+                ${m.atts?.length ? `<div class="chat-att-strip">${m.atts.map(a => `<img src="${esc(a)}" alt="参考图">`).join("")}</div>` : ""}
+                <div style="white-space:pre-wrap;">${esc(m.prompt)}</div>
+              </div>
+            </div>
+          `;
+        }
+        const prdAttr = !markedAi ? (markedAi = true, 'data-prd="ai-chat-ai-reply"') : "";
+        return `
+          <div class="chat-msg is-ai">
+            <div class="chat-msg-card" ${prdAttr}>
+              <div style="font-weight:700;color:#1d4ed8;margin-bottom:4px;">✦ TCLaw</div>
+              <div>${esc(m.text)}</div>
+              ${m.mediaSrc ? `
+                <div class="chat-result-media">
+                  ${m.mediaType === "视频"
+                    ? `<video src="${esc(m.mediaSrc)}" poster="${esc(m.poster || "")}" controls muted loop playsinline></video>`
+                    : `<img src="${esc(m.mediaSrc)}" alt="生成结果">`
+                  }
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join(""));
+    }
+
+    function renderAll() {
+      const inChat = state.screenId === "chat-handoff";
+      for (const btn of $("sys-nav").querySelectorAll("button")) {
+        btn.classList.toggle("is-active", inChat ? btn.dataset.nav === "chat" : btn.dataset.nav === "workbench");
+      }
+      renderComposer();
+      renderPopovers();
+      renderWaterfall();
+      renderCaseModal();
+      renderChatHandoff();
+      scheduleReportAnchors();
+    }
+
+    // 做同款回填（包含提示词、参数、原图/首尾帧，绝不自动发送）
+    function applyRemix(caseId) {
+      const c = ALL_CASES.find(x => x.id === caseId);
+      if (!c) return;
+      const isVid = c.mediaType === "视频";
+      state.mode = isVid ? "video" : "image";
+      state.prompt = c.prompt;
+      state.openPopovers.clear();
+      state.modalCaseId = null;
+
+      if (isVid) {
+        state.screenId = "home-video";
+        state.vidModel = c.model || "Seedance 2.5";
+        state.vidRatio = c.ratio || "1:1";
+        state.vidRes = c.clarity || "720p";
+        state.vidDuration = c.durationSec || 5;
+        state.vidFirstFrame = c.firstFrame ? { src: c.firstFrame, loading: false } : null;
+        state.vidLastFrame = c.lastFrame ? { src: c.lastFrame, loading: false } : null;
+      } else {
+        state.screenId = "home-image";
+        state.imgModel = c.model || "Nano Banana 2";
+        state.imgRatio = c.ratio || "1:1";
+        state.imgClarity = c.clarity || "高清2K";
+        const wh = calcDimensions(state.imgRatio, state.imgClarity);
+        state.imgW = wh.w;
+        state.imgH = wh.h;
+        state.imgRefs = (c.references || [c.cover]).slice(0, 4).map(src => ({ src, loading: false }));
+      }
+
+      renderAll();
+      $("create-scroll").scrollTo({ top: 0, behavior: "smooth" });
+      $("prompt-input").focus();
+      showToast(isVid ? "已带入视频提示词、参数及首尾帧（未自动发送）" : "已带入提示词、参数及原图（未自动发送）");
+      notifyParent("demo:scene-change", { screenId: state.screenId });
+    }
+
+    function submitCreationToDefaultChat() {
+      const txt = state.prompt.trim();
+      if (!txt) return;
+      const isVid = state.mode === "video";
+      const params = isVid
+        ? [state.vidModel, state.vidRatio, state.vidRes, state.vidDuration + "s"]
+        : [state.imgModel, state.imgRatio, state.imgClarity];
+      const atts = isVid
+        ? [state.vidFirstFrame?.src, state.vidLastFrame?.src].filter(Boolean)
+        : state.imgRefs.map(x => x.src);
+
+      const matched = (isVid ? VIDEO_CASES : IMAGE_CASES)[0];
+      state.chatMessages = [
+        { role: "user", prompt: txt, mode: state.mode, params, atts },
+        {
+          role: "ai",
+          text: isVid
+            ? `已调用 TCLaw 视频生成能力（${state.vidModel} · ${state.vidRatio} · ${state.vidRes} · ${state.vidDuration}s），生成结果如下。可在下方默认对话框继续微调分镜或重出。`
+            : `已调用 TCLaw 图像生成能力（${state.imgModel} · ${state.imgRatio} · ${state.imgClarity}），成图已返回。可在下方默认对话框继续要求改色调、加留白或换构图。`,
+          mediaType: isVid ? "视频" : "图片",
+          mediaSrc: isVid ? matched.video : matched.cover,
+          poster: isVid ? matched.cover : ""
+        }
+      ];
+      state.openPopovers.clear();
+      state.screenId = "chat-handoff";
+      renderAll();
+      notifyParent("demo:scene-change", { screenId: "chat-handoff" });
+    }
+
+    // ============== 锚点测量上报 ==============
+    let anchorRaf = 0;
+    let lastAnchorKey = "";
+    function scheduleReportAnchors(force = false) {
+      const isForce = force === true;
+      if (anchorRaf && !isForce) return;
+      if (anchorRaf) cancelAnimationFrame(anchorRaf);
+      anchorRaf = requestAnimationFrame(() => {
+        anchorRaf = 0;
+        reportAnchors(isForce);
+      });
+    }
+
+    function reportAnchors(force = false) {
+      const isForce = force === true;
+      const anchors = [];
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      for (const el of document.querySelectorAll("[data-prd]")) {
+        const id = el.dataset.prd;
+        const spec = PIN_SPEC[id];
+        if (!spec) continue;
+        if (spec.scene !== state.screenId) continue;
+        if (state.modalCaseId && spec.modal !== "case-detail") continue;
+        if (!state.modalCaseId && spec.modal) continue;
+        if (el.closest("[hidden]")) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        if (rect.bottom < 0 || rect.top > vh || rect.right < 0 || rect.left > vw) continue;
+        anchors.push({
+          id,
+          n: spec.n,
+          ver: spec.ver,
+          x: Math.round(rect.left * 10) / 10,
+          y: Math.round(rect.top * 10) / 10,
+          w: Math.round(rect.width * 10) / 10,
+          h: Math.round(rect.height * 10) / 10
+        });
+      }
+      const key = JSON.stringify({ screenId: state.screenId, anchors });
+      if (!isForce && key === lastAnchorKey) return;
+      lastAnchorKey = key;
+      notifyParent("demo:anchors", { screenId: state.screenId, viewport: { w: vw, h: vh }, anchors });
+    }
+
+    // ============== 事件绑定 ==============
+    document.body.addEventListener("click", e => {
+      // 模式切换
+      const modeBtn = e.target.closest("[data-set-mode]");
+      if (modeBtn) {
+        const nextMode = modeBtn.dataset.setMode;
+        if (nextMode !== state.mode) {
+          state.mode = nextMode;
+          state.openPopovers.clear();
+          state.screenId = nextMode === "video" ? "home-video" : "home-image";
+          renderAll();
+          notifyParent("demo:scene-change", { screenId: state.screenId });
+        }
+        return;
+      }
+
+      // 模拟上传参考图
+      if (e.target.closest("#btn-add-img-ref")) {
+        if (state.imgRefs.length >= 4) return;
+        const samplePool = [
+          "assets/ai-create/cases/case01_ref1.jpg",
+          "assets/ai-create/cases/case01_ref2.jpg",
+          "assets/ai-create/cases/case04_ref1.jpg",
+          "assets/ai-create/cases/case06_ref1.jpg"
+        ];
+        const nextSrc = samplePool[state.imgRefs.length % samplePool.length];
+        const item = { src: nextSrc, loading: true };
+        state.imgRefs.push(item);
+        renderComposer();
+        scheduleReportAnchors();
+        setTimeout(() => {
+          item.loading = false;
+          renderComposer();
+          scheduleReportAnchors();
+        }, 650);
+        return;
+      }
+
+      // 删除图片参考图
+      const delImg = e.target.closest("[data-del-img]");
+      if (delImg) {
+        e.stopPropagation();
+        state.imgRefs.splice(Number(delImg.dataset.delImg), 1);
+        renderComposer();
+        scheduleReportAnchors();
+        return;
+      }
+
+      // 删除首尾帧
+      const delFrame = e.target.closest("[data-del-frame]");
+      if (delFrame) {
+        e.stopPropagation();
+        if (delFrame.dataset.delFrame === "first") state.vidFirstFrame = null;
+        else state.vidLastFrame = null;
+        renderComposer();
+        scheduleReportAnchors();
+        return;
+      }
+
+      // 上传首尾帧
+      const upFrame = e.target.closest("[data-upload-frame]");
+      if (upFrame) {
+        const which = upFrame.dataset.uploadFrame;
+        const sample = which === "first" ? "assets/ai-create/cases/vcase01_first.png" : "assets/ai-create/cases/vcase01_last.png";
+        const item = { src: sample, loading: true };
+        if (which === "first") state.vidFirstFrame = item;
+        else state.vidLastFrame = item;
+        renderComposer();
+        setTimeout(() => {
+          item.loading = false;
+          renderComposer();
+          scheduleReportAnchors();
+        }, 600);
+        return;
+      }
+
+      // 互换首尾帧
+      if (e.target.closest("#btn-swap-frames")) {
+        [state.vidFirstFrame, state.vidLastFrame] = [state.vidLastFrame, state.vidFirstFrame];
+        renderComposer();
+        showToast("已互换首帧与尾帧");
+        return;
+      }
+
+      // 参数浮层开关
+      const togglePop = (key, target) => {
+        if (state.openPopovers.has(key) && state.openPopovers.size === 1) {
+          state.openPopovers.clear();
+        } else {
+          state.openPopovers.clear();
+          state.openPopovers.add(key);
+        }
+        renderComposer();
+        renderPopovers();
+        scheduleReportAnchors();
+      };
+      if (e.target.closest("#btn-img-ratio")) { togglePop("img-ratio"); return; }
+      if (e.target.closest("#btn-img-model")) { togglePop("img-model"); return; }
+      if (e.target.closest("#btn-vid-res")) { togglePop("vid-res"); return; }
+      if (e.target.closest("#btn-vid-dur")) { togglePop("vid-dur"); return; }
+      if (e.target.closest("#btn-vid-model")) { togglePop("vid-model"); return; }
+
+      // 浮层内部选择
+      const pickImgRatio = e.target.closest("[data-pick-img-ratio]");
+      if (pickImgRatio) {
+        state.imgRatio = pickImgRatio.dataset.pickImgRatio;
+        const wh = calcDimensions(state.imgRatio, state.imgClarity);
+        state.imgW = wh.w;
+        state.imgH = wh.h;
+        renderComposer();
+        renderPopovers();
+        return;
+      }
+      const pickClarity = e.target.closest("[data-clarity]");
+      if (pickClarity) {
+        state.imgClarity = pickClarity.dataset.clarity;
+        const wh = calcDimensions(state.imgRatio, state.imgClarity);
+        state.imgW = wh.w;
+        state.imgH = wh.h;
+        renderComposer();
+        renderPopovers();
+        return;
+      }
+      if (e.target.closest("#btn-wh-lock")) {
+        state.whLocked = !state.whLocked;
+        renderPopovers();
+        return;
+      }
+      const pickImgModel = e.target.closest("[data-pick-img-model]");
+      if (pickImgModel) {
+        state.imgModel = pickImgModel.dataset.pickImgModel;
+        state.openPopovers.clear();
+        renderComposer();
+        renderPopovers();
+        return;
+      }
+      const pickVidRes = e.target.closest("[data-vres]");
+      if (pickVidRes) {
+        state.vidRes = pickVidRes.dataset.vres;
+        renderComposer();
+        renderPopovers();
+        return;
+      }
+      const pickVidRatio = e.target.closest("[data-pick-vid-ratio]");
+      if (pickVidRatio) {
+        state.vidRatio = pickVidRatio.dataset.pickVidRatio;
+        renderComposer();
+        renderPopovers();
+        return;
+      }
+      const pickVidModel = e.target.closest("[data-pick-vid-model]");
+      if (pickVidModel) {
+        state.vidModel = pickVidModel.dataset.pickVidModel;
+        state.openPopovers.clear();
+        renderComposer();
+        renderPopovers();
+        return;
+      }
+
+      // 卡片做同款按钮（优先于卡片点击）
+      const remixBtn = e.target.closest("[data-remix-case]");
+      if (remixBtn) {
+        e.stopPropagation();
+        applyRemix(remixBtn.dataset.remixCase);
+        return;
+      }
+
+      // 打开案例详情弹窗
+      const openCard = e.target.closest("[data-open-case]");
+      if (openCard) {
+        state.modalCaseId = openCard.dataset.openCase;
+        state.openPopovers.clear();
+        state.screenId = "case-detail";
+        renderAll();
+        notifyParent("demo:scene-change", { screenId: "case-detail" });
+        return;
+      }
+
+      // 点击空白处收起浮层（仅非展示模式）
+      if (!e.target.closest(".popover-card, .param-btn")) {
+        if (state.openPopovers.size && state.screenId !== "image-params" && state.screenId !== "video-params") {
+          state.openPopovers.clear();
+          renderComposer();
+          renderPopovers();
+        }
+      }
+    });
+
+    $("prompt-input").addEventListener("input", e => {
+      state.prompt = e.target.value;
+      syncTextareaHeight();
+      $("btn-send").disabled = !state.prompt.trim();
+    });
+
+    $("input-w").addEventListener("input", e => {
+      const w = Number(e.target.value) || 0;
+      state.imgW = w;
+      if (state.whLocked && w > 0) {
+        const [rw, rh] = (state.imgRatio || "1:1").split(":").map(Number);
+        if (rw && rh) {
+          state.imgH = Math.round((w * rh) / rw);
+          $("input-h").value = state.imgH;
+        }
+      }
+    });
+    $("input-h").addEventListener("input", e => {
+      const h = Number(e.target.value) || 0;
+      state.imgH = h;
+      if (state.whLocked && h > 0) {
+        const [rw, rh] = (state.imgRatio || "1:1").split(":").map(Number);
+        if (rw && rh) {
+          state.imgW = Math.round((h * rw) / rh);
+          $("input-w").value = state.imgW;
+        }
+      }
+    });
+
+    $("vid-dur-range").addEventListener("input", e => {
+      state.vidDuration = Number(e.target.value);
+      $("vid-dur-num").textContent = state.vidDuration;
+      $("lbl-vid-dur").textContent = state.vidDuration + "s";
+    });
+
+    $("btn-send").addEventListener("click", submitCreationToDefaultChat);
+    $("btn-back-create").addEventListener("click", () => {
+      state.screenId = state.mode === "video" ? "home-video" : "home-image";
+      renderAll();
+      notifyParent("demo:scene-change", { screenId: state.screenId });
+    });
+
+    $("default-chat-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = $("default-chat-input");
+      const val = input.value.trim();
+      if (!val) return;
+      state.chatMessages.push({ role: "user", prompt: val });
+      input.value = "";
+      state.chatMessages.push({
+        role: "ai",
+        text: `已收到你的微调指令「${val}」，正在通过 TCLaw 默认对话流继续处理并更新结果。`
+      });
+      renderChatHandoff();
+      $("chat-stream").scrollTop = $("chat-stream").scrollHeight;
+      scheduleReportAnchors();
+    });
+
+    // 弹窗交互
+    const closeModal = () => {
+      state.modalCaseId = null;
+      state.screenId = state.mode === "video" ? "home-video" : "home-image";
+      renderAll();
+      notifyParent("demo:scene-change", { screenId: state.screenId });
+    };
+    $("btn-modal-close").addEventListener("click", closeModal);
+    $("case-modal").addEventListener("click", e => {
+      if (e.target === $("case-modal")) closeModal();
+    });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape" && state.modalCaseId) closeModal();
+    });
+    $("btn-modal-prev").addEventListener("click", () => {
+      const list = state.mode === "video" ? VIDEO_CASES : IMAGE_CASES;
+      const idx = list.findIndex(x => x.id === state.modalCaseId);
+      const prev = list[(idx - 1 + list.length) % list.length];
+      state.modalCaseId = prev.id;
+      renderCaseModal();
+      scheduleReportAnchors();
+    });
+    $("btn-modal-next").addEventListener("click", () => {
+      const list = state.mode === "video" ? VIDEO_CASES : IMAGE_CASES;
+      const idx = list.findIndex(x => x.id === state.modalCaseId);
+      const next = list[(idx + 1) % list.length];
+      state.modalCaseId = next.id;
+      renderCaseModal();
+      scheduleReportAnchors();
+    });
+    $("btn-modal-copy").addEventListener("click", async () => {
+      const c = ALL_CASES.find(x => x.id === state.modalCaseId);
+      if (!c) return;
+      try { await navigator.clipboard.writeText(c.prompt); } catch {}
+      showToast("已复制完整提示词到剪贴板");
+    });
+    $("btn-modal-remix").addEventListener("click", () => {
+      if (state.modalCaseId) applyRemix(state.modalCaseId);
+    });
+
+    $("create-scroll").addEventListener("scroll", scheduleReportAnchors, { passive: true });
+    window.addEventListener("resize", scheduleReportAnchors);
+
+    // ============== 响应外层 PRD 壳消息 ==============
+    function applyScene(sid) {
+      state.screenId = sid || "home-image";
+      state.openPopovers.clear();
+      state.modalCaseId = null;
+
+      if (sid === "home-image") {
+        state.mode = "image";
+        if (!state.prompt) state.imgRefs = [];
+      } else if (sid === "home-video") {
+        state.mode = "video";
+      } else if (sid === "image-params") {
+        state.mode = "image";
+        if (!state.imgRefs.length) {
+          state.imgRefs = [
+            { src: "assets/ai-create/cases/case01_ref1.jpg", loading: false },
+            { src: "assets/ai-create/cases/case01_ref2.jpg", loading: false },
+            { src: "assets/ai-create/cases/case01_ref3.jpg", loading: true }
+          ];
+        }
+        if (!state.prompt) {
+          state.prompt = "夏日明亮的现代客厅场景，一台白色家用立式循环扇稳稳立于画面中心偏前位置，圆形网罩内扇叶缓缓转动，带出数道淡蓝色半透明风轨向两侧舒展，整体色调清新偏冷，预留上下安全区。";
+        }
+        state.openPopovers.add("img-ratio");
+        state.openPopovers.add("img-model");
+      } else if (sid === "video-params") {
+        state.mode = "video";
+        if (!state.vidFirstFrame) state.vidFirstFrame = { src: "assets/ai-create/cases/vcase01_first.png", loading: false };
+        if (!state.vidLastFrame) state.vidLastFrame = { src: "assets/ai-create/cases/vcase01_last.png", loading: false };
+        if (!state.prompt) {
+          state.prompt = "0–1.5 秒：用户放松看电视，工程师完成操作金色对勾亮起；1.5–3.5 秒：镜头后拉延伸金色连接线；3.5–5 秒：金色地球稳定旋转停下。";
+        }
+        state.openPopovers.add("vid-res");
+        state.openPopovers.add("vid-dur");
+        state.openPopovers.add("vid-model");
+      } else if (sid === "case-detail") {
+        const list = state.mode === "video" ? VIDEO_CASES : IMAGE_CASES;
+        state.modalCaseId = list[0].id;
+      } else if (sid === "chat-handoff") {
+        // chatMessages auto-populated in renderChatHandoff if empty
+      }
+      renderAll();
+    }
+
+    window.addEventListener("message", event => {
+      const d = event.data;
+      if (!d || typeof d.type !== "string") return;
+      if (d.type === "demo:annotate") {
+        state.annotate = Boolean(d.on);
+        scheduleReportAnchors(true);
+      } else if (d.type === "demo:measure") {
+        scheduleReportAnchors(true);
+      } else if (d.type === "demo:version") {
+        scheduleReportAnchors(true);
+      } else if (d.type === "demo:scene") {
+        applyScene(d.screenId || "home-image");
+        scheduleReportAnchors(true);
+      } else if (d.type === "demo:highlight") {
+        const spec = PIN_SPEC[d.pinId];
+        if (!spec) return;
+        if (spec.scene !== state.screenId) {
+          applyScene(spec.scene);
+        }
+        const target = document.querySelector(`[data-prd="${CSS.escape(d.pinId)}"]`);
+        target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        scheduleReportAnchors();
+      }
+    });
+
+    renderAll();
+    notifyParent("demo:ready");
+  </script>
+</body>
+</html>
