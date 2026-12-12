@@ -3,25 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TCLaw 评审</title>
-  <link rel="stylesheet" href="review.css?v=20261209i">
-  <script src="versions.js?v=20261209g" defer></script>
-  <script src="review.js?v=20261209i" defer></script>
+  <title>TCLaw 行动工作台 · PRD</title>
+  <link rel="stylesheet" href="review.css?v=20261212r">
+  <script src="versions.js?v=20261212m" defer></script>
+  <script src="action-prd-data.js?v=20261212m" defer></script>
+  <script src="ai-create-prd-data.js?v=20261212m" defer></script>
+  <script src="review.js?v=20261212q" defer></script>
 </head>
 <body>
   <header class="masthead">
     <div class="brand">
-      <p class="product">TCLaw</p>
-      <nav id="workspace-nav" class="workspace-nav" aria-label="工作台">
-        <button type="button" data-workspace="action" aria-pressed="true">行动工作台</button>
-        <button type="button" data-workspace="ai-create" aria-pressed="false">AI创作工作台</button>
-      </nav>
+      <div class="brand-home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <p class="product">TCLaw</p>
+      </div>
+      <details class="workspace-menu" id="workspace-menu">
+        <summary class="brand-crumb" id="brand-crumb" aria-label="切换工作台">
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <span class="crumb-group" id="crumb-group">工作台</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <span class="crumb-item" id="crumb-item">行动工作台</span>
+        </summary>
+        <nav id="workspace-nav" class="workspace-menu-list" aria-label="选择工作台">
+          <button type="button" class="workspace-option" data-workspace="action" data-group="工作台" aria-pressed="true">行动工作台</button>
+          <button type="button" class="workspace-option" data-workspace="ai-create" data-group="工作台" aria-pressed="false">AI创作工作台</button>
+        </nav>
+      </details>
     </div>
+
     <div class="mode-switch" role="group" aria-label="模式">
       <button type="button" id="mode-prototype" aria-pressed="false">原型</button>
       <button type="button" id="mode-annotate" aria-pressed="true">标注 <span id="stage-count">0</span></button>
     </div>
-    <div class="release-controls">
+
+    <div class="living-controls" id="living-controls">
+      <div id="ver-switch" class="ver-switch" role="group" aria-label="版本切换"></div>
+      <button type="button" id="toggle-living-docs" aria-pressed="true">收起文档</button>
+    </div>
+
+    <div class="release-controls" id="release-controls" hidden>
       <span id="annotation-count" class="annotation-count">批注 0</span>
       <label for="release-select">版本</label>
       <select id="release-select"></select>
@@ -32,11 +52,59 @@
       <button type="button" id="toggle-docs" aria-pressed="true">收起文档</button>
     </div>
   </header>
+
   <div class="mobile-panes" aria-label="评审视图">
     <button type="button" id="pane-stage" data-pane="prototype" aria-pressed="true">原型</button>
-    <button type="button" data-pane="documents" aria-pressed="false">需求</button>
+    <button type="button" id="pane-docs" data-pane="documents" aria-pressed="false">PRD 方案</button>
   </div>
-  <main class="review" id="review" data-active-pane="prototype" data-docs="open" data-annotate="on">
+
+  <div class="app-body" id="app-body" data-dir="closed">
+
+    <!-- 行动工作台：点阵画布（1211 动态原型 + 外部 SVG 贝塞尔引线标注）+ 可拖拽分隔条 + 右侧一体化 PRD -->
+    <main class="living-review" id="living-review" data-active-pane="prototype" data-docs="open" data-annotate="on">
+    <section class="panel living-stage" aria-label="1211 动态原型舞台">
+      <header class="panel-bar living-stage-bar">
+        <div class="living-scene-picker">
+          <span class="scene-picker-label">当前画面</span>
+          <select id="living-screen-select" class="scene-select" aria-label="切换场景"></select>
+        </div>
+        <div class="panel-actions">
+          <div class="stage-zoom-group" role="group" aria-label="原型缩放">
+            <button type="button" id="stage-zoom-out" title="缩小">−</button>
+            <span id="stage-scale-label" class="scale-label">100%</span>
+            <button type="button" id="stage-zoom-in" title="放大">+</button>
+            <button type="button" id="stage-zoom-fit" title="恢复自适应">适应</button>
+          </div>
+          <button type="button" id="living-zoom-lightbox" class="light-btn">1211 设计图</button>
+        </div>
+      </header>
+      <div class="stage-dot-canvas" id="living-stage-canvas">
+        <div class="stage-inner" id="stage-inner">
+          <div class="stage-frame-box" id="stage-frame-box">
+            <iframe id="living-demo-frame" src="action-1211-demo.html" title="行动工作台 1211 动态原型"></iframe>
+          </div>
+          <div class="stage-overlay" id="living-stage-overlay">
+            <svg class="stage-bezier-svg" id="stage-bezier-svg"></svg>
+            <div class="stage-markers-layer" id="stage-markers-layer"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="split-resizer" id="split-resizer" role="separator" aria-orientation="vertical" aria-label="左右拖动调整宽度" title="左右拖动调整栏宽"></div>
+
+    <aside class="panel living-sidebar" id="living-sidebar" aria-label="本页批注与产品方案">
+      <div class="living-pane">
+        <header class="panel-bar living-side-bar">
+          <h2 id="solution-heading">1211 版本 · PRD</h2>
+        </header>
+        <div id="living-logic-body" class="living-scroll living-logic-body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 历史链接与 AI创作工作台兼容视图 -->
+  <main class="review" id="review" data-active-pane="prototype" data-docs="open" data-annotate="on" hidden>
     <section class="panel prototype-panel" id="stage-panel" aria-label="交互原型">
       <header class="panel-bar">
         <h2 id="stage-heading">交互原型</h2>
@@ -90,6 +158,8 @@
       <div id="validator" class="validator" hidden></div>
     </section>
   </main>
+  </div>
+
   <dialog id="design-lightbox" class="design-lightbox" aria-label="设计稿预览">
     <div class="lightbox-toolbar">
       <p id="lightbox-caption">设计稿</p>
@@ -106,6 +176,7 @@
       <img id="lightbox-image" alt="">
     </div>
   </dialog>
-  <noscript><p>请启用 JavaScript 以切换工作台、版本并查看评审页面。</p></noscript>
+
+  <noscript><p>请启用 JavaScript 以查看 PRD 与标注。</p></noscript>
 </body>
 </html>

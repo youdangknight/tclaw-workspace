@@ -1,13 +1,69 @@
 "use strict";
 
 const workspaces = window.PRD_WORKSPACES;
+const LIVING_CONFIGS = {
+  action: {
+    data: window.ACTION_LIVING_PRD,
+    frameSrc: "action-1211-demo.html",
+    defaultVer: "1211",
+    group: "工作台",
+    titlePrefix: "行动工作台 PRD",
+  },
+  "ai-create": {
+    data: window.AI_CREATE_LIVING_PRD,
+    frameSrc: "ai-create-demo.html",
+    defaultVer: "1211",
+    group: "工作台",
+    titlePrefix: "AI创作工作台 PRD",
+  },
+};
+let activeLivingWsId = "action";
+let livingPrd = LIVING_CONFIGS.action.data;
+
+const appBody = document.querySelector("#app-body");
+const toggleDirBtn = document.querySelector("#toggle-dir-btn");
+const closeDirBtn = document.querySelector("#close-dir-btn");
+const brandCrumb = document.querySelector("#brand-crumb");
+const crumbGroup = document.querySelector("#crumb-group");
+const crumbItem = document.querySelector("#crumb-item");
 const workspaceNav = document.querySelector("#workspace-nav");
+const workspaceMenu = document.querySelector("#workspace-menu");
+const livingControls = document.querySelector("#living-controls");
+const releaseControls = document.querySelector("#release-controls");
+const verSwitch = document.querySelector("#ver-switch");
+const toggleLivingDocsBtn = document.querySelector("#toggle-living-docs");
+
+const modePrototypeBtn = document.querySelector("#mode-prototype");
+const modeAnnotateBtn = document.querySelector("#mode-annotate");
+const stageCountEl = document.querySelector("#stage-count");
+const paneStage = document.querySelector("#pane-stage");
+const paneDocs = document.querySelector("#pane-docs");
+
+// Living PRD 舞台与一体化右侧栏节点
+const livingReview = document.querySelector("#living-review");
+const livingScreenSelect = document.querySelector("#living-screen-select");
+const stageScaleLabel = document.querySelector("#stage-scale-label");
+const stageZoomOutBtn = document.querySelector("#stage-zoom-out");
+const stageZoomInBtn = document.querySelector("#stage-zoom-in");
+const stageZoomFitBtn = document.querySelector("#stage-zoom-fit");
+const livingZoomLightboxBtn = document.querySelector("#living-zoom-lightbox");
+const stageCanvas = document.querySelector("#living-stage-canvas");
+const stageInner = document.querySelector("#stage-inner");
+const stageFrameBox = document.querySelector("#stage-frame-box");
+const livingDemoFrame = document.querySelector("#living-demo-frame");
+const stageOverlay = document.querySelector("#living-stage-overlay");
+const stageBezierSvg = document.querySelector("#stage-bezier-svg");
+const stageMarkersLayer = document.querySelector("#stage-markers-layer");
+const splitResizer = document.querySelector("#split-resizer");
+const solutionHeading = document.querySelector("#solution-heading");
+const livingLogicBody = document.querySelector("#living-logic-body");
+
+// 兼容旧快照与 AI创作工作台节点
 const releaseSelect = document.querySelector("#release-select");
 const historyList = document.querySelector("#release-history");
 const review = document.querySelector("#review");
 const stagePanel = document.querySelector("#stage-panel");
 const stageHeading = document.querySelector("#stage-heading");
-const paneStage = document.querySelector("#pane-stage");
 const prototype = document.querySelector("#prototype-frame");
 const designStage = document.querySelector("#design-stage");
 const designImage = document.querySelector("#design-image");
@@ -25,6 +81,7 @@ const feedback = document.querySelector("#annotation-feedback");
 const annotationsRoot = document.querySelector("#annotations");
 const prototypeLink = document.querySelector("#open-prototype");
 const documentLink = document.querySelector("#open-document");
+
 const annotations = {
   workbench: "design-nav",
   "work-log": "design-log",
@@ -46,6 +103,25 @@ const sectionAnchor = {
   "review-dialogue": "join-chat",
 };
 
+const PROTO_W = 1080;
+const PROTO_H = 680;
+const EXT_CARD_W = 212;
+const EXT_GUTTER = 24;
+
+let viewMode = "living"; // "living" | "legacy"
+let livingDemoReady = false;
+let reportedAnchors = [];
+let lastComputedScale = 1;
+let livingState = {
+  screenId: livingPrd?.screens?.[0]?.id || "workbench-full",
+  annotate: true,
+  ver: "1211",
+  selectedPinId: "",
+  hoverPinId: "",
+  docsOpen: true,
+  manualScale: null,
+};
+
 let currentWorkspace;
 let currentRelease;
 let activeDocument = "prd";
@@ -57,9 +133,23 @@ let designScreenIndex = 0;
 let openPinKey = "";
 const frameOrigin = location.protocol === "file:" ? "null" : location.origin;
 
+function esc(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 function readRoute() {
   const params = new URLSearchParams(location.hash.replace(/^#/, ""));
-  return { workspaceId: params.get("w") || "", version: params.get("v") || "" };
+  return {
+    workspaceId: params.get("w") || "",
+    version: params.get("v") || "",
+    screen: params.get("screen") || "",
+    mode: params.get("mode") || "",
+    ver: params.get("ver") || "",
+  };
 }
 
 function hashFor(workspace, version) {
@@ -68,6 +158,25 @@ function hashFor(workspace, version) {
   params.set("w", workspace.id);
   if (version) params.set("v", version);
   return params.toString();
+}
+
+function livingHash() {
+  const params = new URLSearchParams();
+  if (activeLivingWsId !== "action") params.set("w", activeLivingWsId);
+  if (livingState.screenId && livingState.screenId !== livingPrd.screens[0].id) {
+    params.set("screen", livingState.screenId);
+  }
+  if (!livingState.annotate) params.set("mode", "prototype");
+  const defVer = LIVING_CONFIGS[activeLivingWsId]?.defaultVer || "1211";
+  if (livingState.ver !== defVer) params.set("ver", livingState.ver);
+  return params.toString();
+}
+
+function syncLivingHash() {
+  if (viewMode !== "living") return;
+  const next = livingHash();
+  const nextUrl = next ? "#" + next : location.pathname + location.search;
+  history.replaceState(null, "", nextUrl);
 }
 
 function navigate(hash) {
@@ -94,14 +203,1230 @@ function resolve(route) {
   return { workspace, release: workspace.releases[0], explicit: false };
 }
 
+function isLivingRoute(route, resolved) {
+  return Boolean(LIVING_CONFIGS[resolved.workspace.id]?.data && !route.version);
+}
+
+// =========================================================================
+// SVG 流程图生成器（清晰有序、严格二态、无冗长文字）
+// =========================================================================
+
+function svgIngestTimeline() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 1 · 数转灰度与工作日采集窗口（北京时间）</div>
+      <svg viewBox="0 0 640 165" aria-label="采集与灰度流程图">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <rect x="8" y="12" width="136" height="52" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="76" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">1. 灰度默认接入</text>
+        <text x="76" y="51" text-anchor="middle" font-size="10.5" fill="#3b82f6">本人可读来源免手动授权</text>
+        <line x1="144" y1="38" x2="168" y2="38" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+        <rect x="170" y="12" width="144" height="52" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="242" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">2. 首次历史初始化</text>
+        <text x="242" y="51" text-anchor="middle" font-size="10.5" fill="#475569">未完成 OA + 回溯 24h</text>
+        <line x1="314" y1="38" x2="338" y2="38" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+        <rect x="340" y="12" width="148" height="52" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="414" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">3. 工作日增量轮询</text>
+        <text x="414" y="51" text-anchor="middle" font-size="10.5" fill="#475569">08:00–22:00 每小时错峰</text>
+        <line x1="488" y1="38" x2="512" y2="38" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+        <rect x="514" y="12" width="118" height="52" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="573" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">4. 重新汇总</text>
+        <text x="573" y="51" text-anchor="middle" font-size="10.5" fill="#047857">复用增量 · 合并在途</text>
+
+        <rect x="8" y="88" width="144" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="80" y="104" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">00:00 – 08:00</text>
+        <text x="80" y="118" text-anchor="middle" font-size="10" fill="#64748b">暂停采集与重试</text>
+
+        <rect x="160" y="88" width="320" height="36" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="320" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">08:00 – 22:00（工作日运行窗）</text>
+        <text x="320" y="118" text-anchor="middle" font-size="10" fill="#2563eb">首轮补拉停采增量 · 空轮次跳过模型 · 失败单渠道独立恢复</text>
+
+        <rect x="488" y="88" width="144" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="560" y="104" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">22:00 起 / 休息日</text>
+        <text x="560" y="118" text-anchor="middle" font-size="10" fill="#64748b">不启新轮 · 顺延下工作日</text>
+
+        <text x="8" y="150" font-size="10.5" fill="#64748b">* 每次按稳定记录 ID 分页去重，可靠保存后再推进游标；工作记录归属以轮次开始时间为准。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgJudgeFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 2 · 来源识别与去重合并决策</div>
+      <svg viewBox="0 0 640 148" aria-label="来源识别与合并流程图">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <rect x="8" y="22" width="112" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="64" y="43" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">收到来源记录</text>
+        <text x="64" y="58" text-anchor="middle" font-size="10" fill="#64748b">5 类接入渠道</text>
+        <line x1="120" y1="45" x2="146" y2="45" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+        <rect x="148" y="18" width="150" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="223" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">能否关联已有任务？</text>
+        <text x="223" y="56" text-anchor="middle" font-size="10" fill="#3b82f6">匹配来源 ID / 单号 / 目标</text>
+
+        <line x1="298" y1="34" x2="352" y2="28" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <text x="323" y="25" font-size="10" font-weight="700" fill="#047857">是</text>
+        <rect x="354" y="8" width="278" height="40" rx="7" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="493" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">追加来源与进展 · 刷新摘要</text>
+        <text x="493" y="40" text-anchor="middle" font-size="10" fill="#047857">若为权威回执，按原任务目标判断是否达到已解决</text>
+
+        <line x1="223" y1="72" x2="223" y2="96" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <text x="230" y="89" font-size="10" font-weight="700" fill="#64748b">否</text>
+
+        <rect x="128" y="98" width="190" height="42" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+        <text x="223" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">本人负责且动作未完成？</text>
+        <text x="223" y="131" text-anchor="middle" font-size="10" fill="#c2410c">点名 / OA 办理人 / 纪要负责人</text>
+
+        <line x1="318" y1="119" x2="352" y2="119" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <text x="333" y="113" font-size="10" font-weight="700" fill="#2563eb">符合</text>
+        <rect x="354" y="98" width="156" height="42" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="432" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">新建「未解决」任务</text>
+        <text x="432" y="131" text-anchor="middle" font-size="10" fill="#3b82f6">生成标题·依据·完成条件</text>
+
+        <line x1="510" y1="119" x2="528" y2="119" stroke="#cbd5e1" stroke-dasharray="3 2"/>
+        <rect x="528" y="98" width="104" height="42" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="580" y="116" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">不符 → 跳过</text>
+        <text x="580" y="131" text-anchor="middle" font-size="9.5" fill="#64748b">纯抄送 / 他人负责</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgDialogueFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 3 · 「添加到对话 / 继续对话」与「进展」回写流</div>
+      <svg viewBox="0 0 640 124" aria-label="添加到对话流程图">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <rect x="8" y="24" width="112" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="64" y="46" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">1. 添加到对话</text>
+        <text x="64" y="62" text-anchor="middle" font-size="10" fill="#7c3aed">全页 / 侧栏入口</text>
+        <text x="64" y="75" text-anchor="middle" font-size="9.5" fill="#7c3aed">已关联显示继续对话</text>
+        <line x1="120" y1="53" x2="140" y2="53" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+        <rect x="142" y="24" width="150" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="217" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">2. 四段式带入会话</text>
+        <text x="217" y="60" text-anchor="middle" font-size="10" fill="#2563eb">标题 + 摘要 + 目标 + 详情</text>
+        <text x="217" y="75" text-anchor="middle" font-size="9.5" fill="#2563eb">首次新建 · 重复返回原会话</text>
+        <line x1="292" y1="53" x2="312" y2="53" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+        <rect x="314" y="24" width="146" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="387" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">3. 研判与对外确认</text>
+        <text x="387" y="60" text-anchor="middle" font-size="10" fill="#475569">遇阻 / 待反馈保持未解决</text>
+        <text x="387" y="75" text-anchor="middle" font-size="9.5" fill="#475569">对外操作先展示再确认</text>
+        <line x1="460" y1="53" x2="480" y2="53" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+        <rect x="482" y="24" width="150" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="557" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 回写「进展」/销项</text>
+        <text x="557" y="60" text-anchor="middle" font-size="10" fill="#047857">中间结论写蓝色进展条</text>
+        <text x="557" y="75" text-anchor="middle" font-size="9.5" fill="#047857">达成目标后更新为已解决</text>
+
+        <text x="8" y="109" font-size="10.5" fill="#64748b">* 权限不足或等待审批时绝不假装完成，仅在卡片写入「进展」提示用户后续处理方式。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgStateMachine() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 4 · 严格二态流转与三条销项路径</div>
+      <svg viewBox="0 0 640 132" aria-label="状态二态流转图">
+        <defs>
+          <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arr4r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+        <rect x="14" y="28" width="146" height="68" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="1.8"/>
+        <text x="87" y="55" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9a3412">未解决</text>
+        <text x="87" y="74" text-anchor="middle" font-size="10" fill="#c2410c">采集新建 / 手动添加 / 重开</text>
+        <text x="87" y="88" text-anchor="middle" font-size="9.5" fill="#c2410c">（草稿/催办/待审批保持此态）</text>
+
+        <line x1="160" y1="44" x2="466" y2="44" stroke="#2563eb" stroke-width="1.6" marker-end="url(#arr4)"/>
+        <rect x="200" y="12" width="226" height="44" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="313" y="28" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">三条销项路径（仅由此变更为已解决）</text>
+        <text x="313" y="44" text-anchor="middle" font-size="10" fill="#2563eb">① 卡片「标记已解决」 ② 对话达标确认 ③ 权威回执</text>
+
+        <line x1="474" y1="84" x2="168" y2="84" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr4r)"/>
+        <text x="318" y="102" text-anchor="middle" font-size="10" font-weight="600" fill="#b45309">手动重开：保留历史来源与记录，旧成功回执不再二次自动关闭</text>
+
+        <rect x="476" y="28" width="150" height="68" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+        <text x="551" y="55" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">已解决</text>
+        <text x="551" y="74" text-anchor="middle" font-size="10" fill="#047857">全页与侧栏计数同步更新</text>
+        <text x="551" y="88" text-anchor="middle" font-size="9.5" fill="#047857">灰显 + 标题删除线</text>
+
+        <text x="14" y="123" font-size="10.5" fill="#64748b">* 全系统仅此两态，「全部」仅作筛选视图，内部重试、等待回执均不新增状态。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgV1218ArchiveFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 1 · 全页超 7 天自动归档与纯列表呈现</div>
+      <svg viewBox="0 0 640 116" aria-label="自动归档呈现流程图">
+        <defs>
+          <marker id="arrArch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#7c3aed"/>
+          </marker>
+        </defs>
+        <rect x="8" y="16" width="186" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="101" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 任务创建时间 &gt; 7 天</text>
+        <text x="101" y="54" text-anchor="middle" font-size="10" fill="#475569">作用于全部任务（未/已解决）</text>
+        <line x1="194" y1="43" x2="224" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
+
+        <rect x="226" y="16" width="186" height="54" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="319" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">2. 「超过 7 天自动归档」开关</text>
+        <text x="319" y="54" text-anchor="middle" font-size="10" fill="#7c3aed">默认开启 · 仅全页顶部一行配置</text>
+        <line x1="412" y1="43" x2="442" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
+
+        <rect x="444" y="16" width="188" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="538" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 全页「已归档」纯列表呈现</text>
+        <text x="538" y="54" text-anchor="middle" font-size="10" fill="#2563eb">仅展示标题/来源/状态 · 不计主计数</text>
+
+        <text x="8" y="96" font-size="10.5" fill="#64748b">* 侧栏空间受限不加归档入口；归档弹窗重点做轻量收拢呈现，不堆砌复杂重操作。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgV1218CreateToolFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 2 · 对话自然语言调用原生 Tool（create_todo）流转</div>
+      <svg viewBox="0 0 640 124" aria-label="对话一键创建待办流程图">
+        <defs>
+          <marker id="arrCt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#7c3aed"/>
+          </marker>
+        </defs>
+        <rect x="8" y="20" width="144" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="80" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">1. 自然语言输入</text>
+        <text x="80" y="56" text-anchor="middle" font-size="10" fill="#7c3aed">提醒我 / 帮我记 / 我要做</text>
+        <text x="80" y="70" text-anchor="middle" font-size="9.5" fill="#7c3aed">纯提问与指派他人不触发</text>
+        <line x1="152" y1="49" x2="174" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
+
+        <rect x="176" y="20" width="144" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. 判重与参数解析</text>
+        <text x="248" y="56" text-anchor="middle" font-size="10" fill="#475569">提炼标题 · 解析截止日期</text>
+        <text x="248" y="70" text-anchor="middle" font-size="9.5" fill="#475569">命中已有任务先提示关联</text>
+        <line x1="320" y1="49" x2="342" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
+
+        <rect x="344" y="20" width="144" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="416" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 执行 create_todo</text>
+        <text x="416" y="56" text-anchor="middle" font-size="10" fill="#2563eb">按消息 ID 幂等写入</text>
+        <text x="416" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">归入「手动添加 · 未解决」</text>
+        <line x1="488" y1="49" x2="510" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
+
+        <rect x="512" y="20" width="120" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="572" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 回执卡与同步</text>
+        <text x="572" y="56" text-anchor="middle" font-size="10" fill="#047857">支持「查看 / 撤销」</text>
+        <text x="572" y="70" text-anchor="middle" font-size="9.5" fill="#047857">全页与侧栏计数即时+1</text>
+
+        <text x="8" y="106" font-size="10.5" fill="#64748b">* 直接封装为内置原生 Tool 而非 Skill，免 @调用 门槛，失败时保留用户原话输入提示重试。</text>
+      </svg>
+    </div>
+  `;
+}
+
+// =========================================================================
+// pmprd 同款外部标注防重叠排布 + 贝塞尔虚线引线渲染
+// =========================================================================
+
+function layoutColumn(items, opts) {
+  const sorted = [...items].sort((a, b) => a.targetY - b.targetY);
+  const tops = [];
+  let cursor = opts.top;
+  for (const item of sorted) {
+    const top = Math.max(item.targetY, cursor);
+    tops.push(top);
+    cursor = top + item.height + opts.gap;
+  }
+  let limit = opts.bottom;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const maxTop = limit - sorted[i].height;
+    if (tops[i] > maxTop) tops[i] = Math.max(maxTop, opts.top);
+    limit = tops[i] - opts.gap;
+  }
+  for (let i = 1; i < sorted.length; i++) {
+    const min = tops[i - 1] + sorted[i - 1].height + opts.gap;
+    if (tops[i] < min) tops[i] = min;
+  }
+  return new Map(sorted.map((item, i) => [item.key, tops[i]]));
+}
+
+function currentLivingScreen() {
+  const found = livingPrd.screens.find(s => s.id === livingState.screenId);
+  if (found && (!found.verOnly || found.verOnly === livingState.ver)) return found;
+  return livingPrd.screens[0];
+}
+
+function pinMatchesVersion(pin) {
+  if (livingState.ver === "1218-v0.1") return pin.ver === "1218-v0.1";
+  return pin.ver === "1211";
+}
+
+function svgAiModeFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 1 · 图像 / 视频双模式切换与瀑布流联动</div>
+      <svg viewBox="0 0 640 124" aria-label="双模式与瀑布流联动流程图">
+        <defs>
+          <marker id="arrAi1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <rect x="8" y="18" width="144" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="80" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">默认进入「图像」</text>
+        <text x="80" y="56" text-anchor="middle" font-size="10" fill="#2563eb">Nano Banana 2 · 1:1 · 2K</text>
+        <text x="80" y="69" text-anchor="middle" font-size="9.5" fill="#3b82f6">下方展示 9 条图片案例</text>
+        <line x1="152" y1="47" x2="182" y2="47" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrAi1)"/>
+
+        <rect x="184" y="18" width="148" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="258" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">切换「图像 / 视频」</text>
+        <text x="258" y="56" text-anchor="middle" font-size="10" fill="#7c3aed">保留已输入提示词</text>
+        <text x="258" y="69" text-anchor="middle" font-size="9.5" fill="#7c3aed">参数重设为目标默认值</text>
+        <line x1="332" y1="47" x2="362" y2="47" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrAi1)"/>
+
+        <rect x="364" y="18" width="136" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="432" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">「视频」模式激活</text>
+        <text x="432" y="56" text-anchor="middle" font-size="10" fill="#475569">Seedance 2.5 · 720p · 5s</text>
+        <text x="432" y="69" text-anchor="middle" font-size="9.5" fill="#475569">上传位变首帧 ⇄ 尾帧</text>
+        <line x1="500" y1="47" x2="526" y2="47" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrAi1)"/>
+
+        <rect x="528" y="18" width="104" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="580" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">瀑布流同步</text>
+        <text x="580" y="56" text-anchor="middle" font-size="10" fill="#047857">切为 6 条视频</text>
+        <text x="580" y="69" text-anchor="middle" font-size="9.5" fill="#047857">悬停静音播放</text>
+
+        <text x="8" y="106" font-size="10.5" fill="#64748b">* 输入框下方直接展示瀑布流，不设多余分类筛选条；悬停卡片即可「做同款」，点击空白区打开详情弹窗。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgAiRemixFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 2 · 案例「做同款」回填（带入原图与首尾帧）</div>
+      <svg viewBox="0 0 640 120" aria-label="案例做同款回填流程图">
+        <defs>
+          <marker id="arrAi2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <rect x="8" y="18" width="140" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="78" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 触发「做同款」</text>
+        <text x="78" y="57" text-anchor="middle" font-size="10" fill="#475569">悬停按钮 / 弹窗按钮</text>
+        <line x1="148" y1="46" x2="174" y2="46" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrAi2)"/>
+
+        <rect x="176" y="18" width="144" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">2. 模式与参数回填</text>
+        <text x="248" y="57" text-anchor="middle" font-size="10" fill="#2563eb">模型 · 比例 · 清晰度/时长</text>
+        <line x1="320" y1="46" x2="346" y2="46" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrAi2)"/>
+
+        <rect x="348" y="18" width="152" height="56" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="424" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">3. 带入原图 / 首尾帧</text>
+        <text x="424" y="57" text-anchor="middle" font-size="10" fill="#7c3aed">填回参考图槽或首尾帧槽</text>
+        <line x1="500" y1="46" x2="526" y2="46" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrAi2)"/>
+
+        <rect x="528" y="18" width="104" height="56" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+        <text x="580" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9a3412">4. 等待确认</text>
+        <text x="580" y="57" text-anchor="middle" font-size="10" fill="#c2410c">绝不自动发送</text>
+
+        <text x="8" y="102" font-size="10.5" fill="#64748b">* 回填后自动关闭详情弹窗并滚回顶部输入框；用户可删改原图、互换首尾帧或调整提示词后再点击发送。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgAiChatHandoff() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 3 · 发送调用 TCLaw 能力并回落默认对话框</div>
+      <svg viewBox="0 0 640 120" aria-label="发送进入默认对话流程图">
+        <defs>
+          <marker id="arrAi3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#2563eb"/>
+          </marker>
+        </defs>
+        <rect x="8" y="18" width="144" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="80" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 创作台点击发送</text>
+        <text x="80" y="57" text-anchor="middle" font-size="10" fill="#475569">校验非空 + 无上传中</text>
+        <line x1="152" y1="46" x2="178" y2="46" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrAi3)"/>
+
+        <rect x="180" y="18" width="152" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="256" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">2. 调用 TCLaw 能力</text>
+        <text x="256" y="57" text-anchor="middle" font-size="10" fill="#2563eb">按部署 ID 调度生图/生视频</text>
+        <line x1="332" y1="46" x2="358" y2="46" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrAi3)"/>
+
+        <rect x="360" y="18" width="142" height="56" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="431" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">3. 切入标准对话流</text>
+        <text x="431" y="57" text-anchor="middle" font-size="10" fill="#047857">首条带参数与附件卡</text>
+        <line x1="502" y1="46" x2="528" y2="46" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrAi3)"/>
+
+        <rect x="530" y="18" width="102" height="56" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="581" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">4. 默认输入框</text>
+        <text x="581" y="57" text-anchor="middle" font-size="10" fill="#7c3aed">不再分图片/视频框</text>
+
+        <text x="8" y="102" font-size="10.5" fill="#64748b">* 进入对话后统一采用 TCLaw 通用默认对话框进行多轮改图/改视频，不保留创作台参数条。</text>
+      </svg>
+    </div>
+  `;
+}
+
+function initVersionFilter() {
+  if (!livingPrd || !verSwitch) return;
+  verSwitch.replaceChildren();
+  if (livingPrd.versions.length <= 1) {
+    const tag = document.createElement("span");
+    tag.className = "ver-static-tag";
+    tag.textContent = livingPrd.versions[0]?.label || "1211 版本";
+    verSwitch.append(tag);
+    return;
+  }
+  for (const item of livingPrd.versions) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.verId = item.id;
+    btn.textContent = item.id === "1218-v0.1" ? "1218 V0.1" : item.id;
+    btn.setAttribute("aria-pressed", String(item.id === livingState.ver));
+    verSwitch.append(btn);
+  }
+}
+
+function postToDemo(payload) {
+  if (!livingDemoReady || !livingDemoFrame.contentWindow) return;
+  livingDemoFrame.contentWindow.postMessage(payload, frameOrigin === "null" ? "*" : frameOrigin);
+}
+
+function setLivingPane(pane) {
+  livingReview.dataset.activePane = pane;
+  paneStage.setAttribute("aria-pressed", String(pane === "prototype"));
+  paneDocs.setAttribute("aria-pressed", String(pane === "documents"));
+}
+
+function setActiveHighlight(pinId, opts = {}) {
+  const next = pinId || "";
+  if (opts.toggle && livingState.selectedPinId === next) {
+    livingState.selectedPinId = "";
+  } else if (opts.select) {
+    livingState.selectedPinId = next;
+  }
+  if (opts.hover !== undefined) {
+    livingState.hoverPinId = opts.hover;
+  }
+
+  const activeId = livingState.hoverPinId || livingState.selectedPinId;
+  stageOverlay?.classList.toggle("has-active", Boolean(activeId));
+
+  for (const card of livingLogicBody.querySelectorAll(".anno-item[data-pin-id]")) {
+    const isSel = card.dataset.pinId === livingState.selectedPinId;
+    card.classList.toggle("is-active", isSel);
+    if (isSel && opts.scrollSidebar) {
+      card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  for (const el of stageMarkersLayer.querySelectorAll("[data-pin-id]")) {
+    const id = el.dataset.pinId;
+    const isAct = id === activeId;
+    el.classList.toggle("is-active", isAct);
+    if (el.classList.contains("ext-focus-rect")) {
+      el.hidden = !isAct;
+    }
+  }
+  for (const path of stageBezierSvg.querySelectorAll("path[data-pin-id]")) {
+    path.classList.toggle("is-active", path.dataset.pinId === activeId);
+  }
+}
+
+let lastStageOuterW = 0;
+let lastStageOuterH = 0;
+let lastFrameStyleKey = "";
+let lastOverlayKey = "";
+
+function renderStageGeometryAndOverlay() {
+  if (viewMode !== "living") return;
+  const outerW = stageCanvas.offsetWidth;
+  const outerH = stageCanvas.offsetHeight;
+  if (!outerW || !outerH) return;
+  lastStageOuterW = outerW;
+  lastStageOuterH = outerH;
+
+  const annotate = livingState.annotate;
+  const fillPrototypeStage = activeLivingWsId === "action" && !annotate;
+  const usableW = annotate ? Math.max(200, outerW - 14) : outerW;
+  const availW = usableW;
+  const availH = outerH;
+
+  const screen = currentLivingScreen();
+  const pinMap = new Map(screen.pins.map(p => [p.id, p]));
+  const matchedAnchors = annotate
+    ? reportedAnchors.filter(a => {
+        const pin = pinMap.get(a.id);
+        return Boolean(pin && pinMatchesVersion(pin));
+      })
+    : [];
+
+  let needLeft = false;
+  let needRight = false;
+  if (annotate && availW >= 900) {
+    if (matchedAnchors.length) {
+      needLeft = matchedAnchors.some(a => a.x + a.w / 2 < PROTO_W / 2);
+      needRight = matchedAnchors.some(a => a.x + a.w / 2 >= PROTO_W / 2);
+      if (!needLeft && !needRight) needRight = true;
+    } else {
+      needRight = true;
+    }
+  } else if (annotate && availW >= 620) {
+    needRight = true;
+  }
+  const showCards = needLeft || needRight;
+  const dualCorridors = needLeft && needRight;
+
+  const sidePad = 14;
+  let fitScale = 1;
+  if (fillPrototypeStage) {
+    fitScale = 1;
+  } else if (!annotate) {
+    fitScale = Math.min((availW - 32) / PROTO_W, (availH - 32) / PROTO_H, 1);
+    fitScale = Math.max(0.35, fitScale);
+  } else if (dualCorridors) {
+    const corridorTotal = (EXT_CARD_W + EXT_GUTTER + sidePad) * 2;
+    fitScale = Math.min((availW - corridorTotal) / PROTO_W, (availH - 32) / PROTO_H, 0.92);
+    fitScale = Math.max(0.38, fitScale);
+  } else if (showCards) {
+    const corridorSingle = EXT_CARD_W + EXT_GUTTER + sidePad * 2;
+    fitScale = Math.min((availW - corridorSingle) / PROTO_W, (availH - 32) / PROTO_H, 0.92);
+    fitScale = Math.max(0.36, fitScale);
+  } else {
+    fitScale = Math.min((availW - 24) / PROTO_W, (availH - 24) / PROTO_H, 0.85);
+    fitScale = Math.max(0.32, fitScale);
+  }
+
+  const scale = livingState.manualScale != null
+    ? Math.min(1.5, Math.max(0.4, livingState.manualScale))
+    : fitScale;
+  lastComputedScale = scale;
+
+  const viewportW = fillPrototypeStage ? outerW : PROTO_W;
+  const viewportH = fillPrototypeStage ? outerH : PROTO_H;
+  const frameW = Math.floor(viewportW * scale);
+  const frameH = Math.floor(viewportH * scale);
+
+  const framePadding = fillPrototypeStage ? 0 : 16;
+  let frameLeft;
+  if (!showCards) {
+    frameLeft = Math.max(framePadding, Math.floor((availW - frameW) / 2));
+  } else if (dualCorridors) {
+    frameLeft = Math.max(sidePad + EXT_CARD_W + EXT_GUTTER, Math.floor((availW - frameW) / 2));
+  } else if (needRight) {
+    const totalW = frameW + EXT_GUTTER + EXT_CARD_W;
+    frameLeft = Math.max(sidePad, Math.floor((availW - totalW) / 2));
+  } else {
+    const totalW = EXT_CARD_W + EXT_GUTTER + frameW;
+    frameLeft = Math.max(sidePad + EXT_CARD_W + EXT_GUTTER, Math.floor((availW - totalW) / 2) + EXT_CARD_W + EXT_GUTTER);
+  }
+  const frameTop = Math.max(framePadding, Math.floor((availH - frameH) / 2));
+
+  const frameStyleKey = `${frameLeft},${frameTop},${viewportW},${viewportH},${scale}`;
+  if (frameStyleKey !== lastFrameStyleKey) {
+    lastFrameStyleKey = frameStyleKey;
+    stageFrameBox.style.left = frameLeft + "px";
+    stageFrameBox.style.top = frameTop + "px";
+    stageFrameBox.style.width = frameW + "px";
+    stageFrameBox.style.height = frameH + "px";
+    livingDemoFrame.style.width = viewportW + "px";
+    livingDemoFrame.style.height = viewportH + "px";
+    livingDemoFrame.style.transform = `scale(${scale})`;
+    stageScaleLabel.textContent = Math.round(scale * 100) + "%";
+  }
+  stageZoomFitBtn?.setAttribute("aria-pressed", String(livingState.manualScale == null));
+  if (stageZoomOutBtn) stageZoomOutBtn.disabled = scale <= 0.4 + 1e-4;
+  if (stageZoomInBtn) stageZoomInBtn.disabled = scale >= 1.5 - 1e-4;
+
+  const anchorSig = annotate
+    ? matchedAnchors.map(a => `${a.id}:${a.x},${a.y},${a.w},${a.h}`).join("|")
+    : "";
+  const overlayKey = `${activeLivingWsId}|${screen?.id || ""}|${livingState.ver}|${annotate}|${frameStyleKey}|${showCards}|${needLeft}|${needRight}|${availH}|${anchorSig}`;
+
+  if (overlayKey === lastOverlayKey) {
+    setActiveHighlight(livingState.selectedPinId, { hover: livingState.hoverPinId });
+    return;
+  }
+  lastOverlayKey = overlayKey;
+
+  stageBezierSvg.replaceChildren();
+  stageMarkersLayer.replaceChildren();
+
+  if (!annotate) {
+    const reqW = frameLeft + frameW + framePadding;
+    const reqH = frameTop + frameH + framePadding;
+    stageInner.style.minWidth = reqW > outerW ? reqW + "px" : "";
+    stageInner.style.height = reqH > outerH ? reqH + "px" : "";
+    return;
+  }
+
+  const items = [];
+
+  for (const a of matchedAnchors) {
+    const pin = pinMap.get(a.id);
+    if (!pin) continue;
+    const elX = frameLeft + a.x * scale;
+    const elY = frameTop + a.y * scale;
+    const elW = a.w * scale;
+    const elH = a.h * scale;
+    let side = "right";
+    if (dualCorridors) {
+      side = a.x + a.w / 2 < PROTO_W / 2 ? "left" : "right";
+    } else if (needLeft && !needRight) {
+      side = "left";
+    }
+    const isTallBar = elH > 96 && elW < 36;
+    const ex = side === "left" ? elX : elX + elW;
+    const rawEy = isTallBar ? (elY + elH * 0.5) : (elY + Math.min(elH * 0.5, 16));
+    items.push({
+      pin,
+      el: { x: elX, y: elY, w: elW, h: elH },
+      side,
+      ex,
+      ey: rawEy,
+      isNext: pin.ver === "1218-v0.1",
+    });
+  }
+
+  // 先按左列从上到下、再右列从上到下排序，统一顺排编号（1, 2, 3...）并对同侧近距圆点避让
+  items.sort((a, b) => {
+    if (a.side !== b.side) return a.side === "left" ? -1 : 1;
+    if (a.ey !== b.ey) return a.ey - b.ey;
+    return a.ex - b.ex;
+  });
+  for (const side of ["left", "right"]) {
+    const placed = [];
+    for (const item of items) {
+      if (item.side !== side) continue;
+      for (const prev of placed) {
+        if (Math.hypot(item.ex - prev.ex, item.ey - prev.ey) < 19) {
+          item.ey = Math.min(frameTop + frameH - 8, prev.ey + 20);
+        }
+      }
+      placed.push(item);
+    }
+  }
+  items.forEach((item, idx) => {
+    item.displayNum = idx + 1;
+  });
+
+  const leftX = frameLeft - EXT_GUTTER - EXT_CARD_W;
+  const rightX = frameLeft + frameW + EXT_GUTTER;
+  const activeId = livingState.hoverPinId || livingState.selectedPinId;
+  stageOverlay?.classList.toggle("has-active", Boolean(activeId));
+
+  // 第一遍：放入聚焦框、边缘编号圆点与外部卡片以测量真实卡片高度
+  const cardRefs = new Map();
+  for (const item of items) {
+    const { pin, el, side, isNext, ex, ey, displayNum } = item;
+    const isAct = pin.id === activeId;
+
+    const focusRect = document.createElement("div");
+    focusRect.className = "ext-focus-rect" + (isNext ? " is-next" : "") + (isAct ? " is-active" : "");
+    focusRect.dataset.pinId = pin.id;
+    focusRect.hidden = !isAct;
+    focusRect.style.left = (el.x - 2) + "px";
+    focusRect.style.top = (el.y - 2) + "px";
+    focusRect.style.width = (el.w + 4) + "px";
+    focusRect.style.height = (el.h + 4) + "px";
+    stageMarkersLayer.append(focusRect);
+
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "ext-pin-dot" + (isNext ? " is-next" : "") + (isAct ? " is-active" : "");
+    dot.dataset.pinId = pin.id;
+    dot.style.left = ex + "px";
+    dot.style.top = ey + "px";
+    dot.textContent = String(displayNum);
+    dot.title = `${displayNum}. ${pin.title}`;
+    dot.addEventListener("mouseenter", () => setActiveHighlight(pin.id, { hover: pin.id }));
+    dot.addEventListener("mouseleave", () => setActiveHighlight("", { hover: "" }));
+    dot.addEventListener("click", e => {
+      e.stopPropagation();
+      setActiveHighlight(pin.id, { select: true, toggle: true, scrollSidebar: true });
+    });
+    stageMarkersLayer.append(dot);
+
+    if (showCards) {
+      const card = document.createElement("div");
+      card.className = "ext-anno-card" + (isNext ? " is-next" : "") + (isAct ? " is-active" : "");
+      card.dataset.pinId = pin.id;
+      card.style.left = (side === "left" ? leftX : rightX) + "px";
+      card.style.top = "0px";
+      card.innerHTML = `
+        <div class="ext-card-head">
+          <span class="ext-card-num">${displayNum}</span>
+          <span class="ext-card-title">${esc(pin.title)}</span>
+          ${isNext ? `<span class="chip chip-next">V0.1</span>` : ""}
+        </div>
+        <p class="ext-card-body">${esc(pin.body)}</p>
+      `;
+      card.addEventListener("mouseenter", () => setActiveHighlight(pin.id, { hover: pin.id }));
+      card.addEventListener("mouseleave", () => setActiveHighlight("", { hover: "" }));
+      card.addEventListener("click", e => {
+        e.stopPropagation();
+        setActiveHighlight(pin.id, { select: true, toggle: true, scrollSidebar: true });
+      });
+      stageMarkersLayer.append(card);
+      cardRefs.set(pin.id, card);
+    }
+  }
+
+  let maxBottom = frameTop + frameH + 18;
+  if (showCards && items.length) {
+    const tops = new Map();
+    const layoutBottom = Math.max(frameTop + frameH, availH - 16);
+    for (const side of ["left", "right"]) {
+      const col = items
+        .filter(i => i.side === side)
+        .map(i => ({
+          key: i.pin.id,
+          targetY: i.ey - 16,
+          height: cardRefs.get(i.pin.id)?.offsetHeight || 72,
+        }));
+      if (!col.length) continue;
+      layoutColumn(col, { top: 14, bottom: layoutBottom, gap: 8 }).forEach((v, k) => tops.set(k, v));
+    }
+
+    for (const item of items) {
+      const card = cardRefs.get(item.pin.id);
+      if (!card) continue;
+      const top = tops.get(item.pin.id) ?? 14;
+      card.style.top = top + "px";
+      maxBottom = Math.max(maxBottom, top + (card.offsetHeight || 72) + 18);
+
+      const cx = item.side === "left" ? leftX + EXT_CARD_W : rightX;
+      const cy = top + 16;
+      const dx = (item.ex - cx) * 0.5;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M${cx},${cy} C${cx + dx},${cy} ${item.ex - dx},${item.ey} ${item.ex},${item.ey}`);
+      path.setAttribute("class", "ext-bezier" + (item.isNext ? " is-next" : "") + (item.pin.id === activeId ? " is-active" : ""));
+      path.dataset.pinId = item.pin.id;
+      stageBezierSvg.append(path);
+    }
+  }
+
+  const reqW = frameLeft + frameW + (needRight ? EXT_GUTTER + EXT_CARD_W + sidePad : 16);
+  stageInner.style.minWidth = reqW > usableW ? reqW + "px" : "";
+  stageInner.style.height = maxBottom > outerH ? Math.ceil(maxBottom) + "px" : "";
+}
+
+function renderLivingScreenTabs() {
+  if (!livingScreenSelect) return;
+  livingScreenSelect.replaceChildren();
+  const activeScreen = currentLivingScreen();
+  if (livingZoomLightboxBtn) livingZoomLightboxBtn.hidden = !activeScreen?.image;
+  for (const screen of livingPrd.screens) {
+    if (screen.verOnly && screen.verOnly !== livingState.ver) continue;
+    const opt = document.createElement("option");
+    opt.value = screen.id;
+    opt.textContent = screen.shortTitle;
+    livingScreenSelect.append(opt);
+  }
+  livingScreenSelect.value = activeScreen.id;
+}
+
+function renderAiCreateSolutionHtml() {
+  const s = livingPrd.v1211Solution;
+  const models = livingPrd.models;
+  const allCases = livingPrd.cases || [];
+  return `
+    <section class="sol-block" id="sec-1">
+      <div class="sol-head">
+        <h3>一、模块定位与模式联动</h3>
+      </div>
+      <p class="sol-lead">${esc(s.tagline)}</p>
+      <div class="kpi-strip">
+        ${s.highlights.map(h => `<div class="kpi-card"><strong>${esc(h.value)}</strong><span>${esc(h.label)}</span></div>`).join("")}
+      </div>
+      ${svgAiModeFlow()}
+    </section>
+
+    <section class="sol-block" id="sec-2">
+      <div class="sol-head"><h3>二、输入规则与 SIT 模型清单</h3></div>
+      <div class="table-wrap">
+        <table class="prd-table">
+          <thead><tr><th>维度</th><th>图像模式</th><th>视频模式</th></tr></thead>
+          <tbody>
+            ${s.inputComparisonTable.map(r => `
+              <tr><td><strong>${esc(r.item)}</strong></td><td>${esc(r.imageRule)}</td><td>${esc(r.videoRule)}</td></tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="sol-sub">SIT 实测可选项模型清单（仅透出已确认项）</div>
+      <div class="table-wrap">
+        <table class="prd-table">
+          <thead><tr><th>模态</th><th>下拉名称</th><th>MaaS 部署 ID</th><th>适用场景 / SIT 状态</th></tr></thead>
+          <tbody>
+            ${models.image.map(m => `
+              <tr>
+                <td>文生图</td>
+                <td><strong>${esc(m.name)}</strong>${m.isDefault ? ` <span class="chip chip-ok">默认</span>` : ""}</td>
+                <td><span class="code-id">${esc(m.deployId)}</span></td>
+                <td>${esc(m.desc)}（${esc(m.sitStatus)}）</td>
+              </tr>
+            `).join("")}
+            ${models.video.map(m => `
+              <tr>
+                <td>文生视频</td>
+                <td><strong>${esc(m.name)}</strong>${m.isDefault ? ` <span class="chip chip-ok">默认</span>` : ""}</td>
+                <td><span class="code-id">${esc(m.deployId)}</span></td>
+                <td>${esc(m.desc)}（${esc(m.sitStatus)}）</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sol-block" id="sec-3">
+      <div class="sol-head"><h3>三、瀑布流案例与「做同款」规则</h3></div>
+      ${svgAiRemixFlow()}
+      <div class="table-wrap">
+        <table class="prd-table">
+          <thead><tr><th>回填字段</th><th>卡片悬停「做同款」</th><th>详情弹窗「做同款」</th></tr></thead>
+          <tbody>
+            ${s.remixMatrixTable.map(r => `
+              <tr><td><strong>${esc(r.field)}</strong></td><td>${esc(r.fromCard)}</td><td>${esc(r.fromModal)}</td></tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sol-block" id="sec-4">
+      <div class="sol-head"><h3>四、发送调用 TCLaw 能力与默认对话衔接</h3></div>
+      ${svgAiChatHandoff()}
+      <ol class="ordered-points">
+        ${s.chatHandoffRules.map(r => `<li>${esc(r)}</li>`).join("")}
+      </ol>
+      <div class="sol-sub">发送调用参数契约（提交至 TCLaw 默认对话）</div>
+      <div class="prompt-box">${esc(s.dispatchPayloadTemplate)}</div>
+    </section>
+
+    <section class="sol-block" id="sec-5">
+      <div class="sol-head"><h3>五、15 条内置案例与联调验收</h3></div>
+      <div class="sol-sub">静态内置案例清单（9 图片 + 6 视频）</div>
+      <div class="table-wrap">
+        <table class="prd-table">
+          <thead><tr><th>ID</th><th>类型</th><th>案例标题</th><th>模型 · 规格</th></tr></thead>
+          <tbody>
+            ${allCases.map(c => `
+              <tr>
+                <td><span class="code-id">${esc(c.id)}</span></td>
+                <td>${esc(c.mediaType)}</td>
+                <td><strong>${esc(c.title)}</strong></td>
+                <td>${esc(c.model)} · ${esc(c.ratio)} · ${esc(c.clarity)}${c.duration ? " · " + esc(c.duration) : ""}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="sol-sub">界面场景导览（点击切换左侧原型）</div>
+      <div class="table-wrap">
+        <table class="prd-table">
+          <thead><tr><th>画面</th><th>核心职责</th></tr></thead>
+          <tbody>
+            ${livingPrd.screens.map(sc => `
+              <tr>
+                <td><button type="button" class="jump-link-btn" data-jump-screen="${esc(sc.id)}">${esc(sc.shortTitle)}</button></td>
+                <td>${esc(sc.summary)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="sol-sub">核心联调验收标准</div>
+      <div class="table-wrap">
+        <table class="prd-table">
+          <thead><tr><th>验收项</th><th>通过标准</th></tr></thead>
+          <tbody>
+            ${s.acceptanceTable.map(row => `<tr><td><strong>${esc(row.area)}</strong></td><td>${esc(row.rule)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+function renderSidebarContent() {
+  const screen = currentLivingScreen();
+  const visiblePins = screen.pins.filter(pinMatchesVersion);
+  stageCountEl.textContent = String(visiblePins.length);
+
+  const isAiCreate = activeLivingWsId === "ai-create";
+  const isV1218 = !isAiCreate && livingState.ver === "1218-v0.1";
+  solutionHeading.textContent = isV1218 ? "1218（V0.1）· PRD" : "1211 版本 · PRD";
+
+  if (isAiCreate) {
+    livingLogicBody.innerHTML = renderAiCreateSolutionHtml();
+  } else if (isV1218) {
+    const d = livingPrd.v1218Solution;
+    livingLogicBody.innerHTML = `
+      <section class="sol-block" id="sec-delta">
+        <div class="sol-head">
+          <h3>一、迭代目标与 1211 对比</h3>
+        </div>
+        <p class="sol-lead">${esc(d.tagline)}</p>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>维度</th><th>1211 版本（已确定）</th><th>1218 版本（V0.1）</th></tr></thead>
+            <tbody>
+              ${d.deltaTable.map(r => `
+                <tr><td><strong>${esc(r.dim)}</strong></td><td>${esc(r.v1211)}</td><td>${esc(r.v1218)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="sol-block" id="sec-meeting">
+        <div class="sol-head"><h3>二、特性 1 · 接入会议纪要行动项</h3></div>
+        <ol class="ordered-points">
+          ${d.meetingRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+      </section>
+
+      <section class="sol-block" id="sec-archive">
+        <div class="sol-head"><h3>三、特性 2 · 全页「已归档」与超 7 天自动归档</h3></div>
+        ${svgV1218ArchiveFlow()}
+        <ol class="ordered-points">
+          ${d.archiveRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+      </section>
+
+      <section class="sol-block" id="sec-create">
+        <div class="sol-head"><h3>四、特性 3 · 对话自然语言一键创建待办（${esc(d.toolSpec.toolName.split("（")[0])} Tool）</h3></div>
+        <p class="sol-lead">${esc(d.toolSpec.whyTool)}</p>
+        ${svgV1218CreateToolFlow()}
+        <div class="sol-sub">触发与防误建边界</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>判定类型</th><th>典型用户表达</th><th>系统行为</th></tr></thead>
+            <tbody>
+              ${d.toolSpec.triggerMatrix.map(row => `
+                <tr><td><strong>${esc(row.type)}</strong></td><td>${esc(row.examples)}</td><td>${esc(row.behavior)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">create_todo 参数契约</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>参数</th><th>必填</th><th>解析与校验规则</th></tr></thead>
+            <tbody>
+              ${d.toolSpec.params.map(p => `
+                <tr><td><span class="code-id">${esc(p.field)}</span></td><td>${esc(p.req)}</td><td>${esc(p.rule)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="prompt-box">${esc(d.toolSpec.dedupAndReceipt)}</div>
+      </section>
+
+      <section class="sol-block" id="sec-reg">
+        <div class="sol-head"><h3>五、核心回归用例</h3></div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>操作场景</th><th>预期结果</th></tr></thead>
+            <tbody>
+              ${d.regressionTable.map(r => `<tr><td>${esc(r.scene)}</td><td>${esc(r.expected)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  } else {
+    const s = livingPrd.v1211Solution;
+    livingLogicBody.innerHTML = `
+      <section class="sol-block" id="sec-1">
+        <div class="sol-head">
+          <h3>一、模块定位与多源接入（1211 实装 4 类 · 纪要预留）</h3>
+        </div>
+        <p class="sol-lead">${esc(s.tagline)}</p>
+        <div class="kpi-strip">
+          ${s.highlights.map(h => `<div class="kpi-card"><strong>${esc(h.value)}</strong><span>${esc(h.label)}</span></div>`).join("")}
+        </div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>系统与数据</th><th>读取与定位</th><th>结果回流</th></tr></thead>
+            <tbody>
+              ${s.sourceTable.map(row => `
+                <tr><td><strong>${esc(row.system)}</strong></td><td>${esc(row.read)}</td><td>${esc(row.writeback)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="sol-block" id="sec-2">
+        <div class="sol-head"><h3>二、采集窗口、识别与去重合并</h3></div>
+        ${svgIngestTimeline()}
+        <ol class="ordered-points">
+          ${s.ingestRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        ${svgJudgeFlow()}
+        <div class="sol-sub">来源判断与合并对照</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>来源情况</th><th>系统判断与处理</th></tr></thead>
+            <tbody>
+              ${s.judgeTable.map(row => `<tr><td><strong>${esc(row.caseText)}</strong></td><td>${esc(row.handle)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="sol-block" id="sec-3">
+        <div class="sol-head"><h3>三、证据绑定与「添加到对话」</h3></div>
+        <ol class="ordered-points">
+          ${s.evidenceRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        ${svgDialogueFlow()}
+        <ol class="ordered-points">
+          ${s.promptRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        <div class="sol-sub">带入对话格式（四段式）</div>
+        <div class="prompt-box">${esc(s.promptTemplate)}</div>
+      </section>
+
+      <section class="sol-block" id="sec-4">
+        <div class="sol-head"><h3>四、任务状态、销项路径与异常回流</h3></div>
+        ${svgStateMachine()}
+        <div class="sol-sub">按原始目标判定「已解决」示例</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>任务目标</th><th>标记已解决条件</th><th>保持未解决情况</th></tr></thead>
+            <tbody>
+              ${s.goalTable.map(row => `<tr><td><strong>${esc(row.target)}</strong></td><td>${esc(row.done)}</td><td>${esc(row.keepOpen)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">异常与结果回流规则</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>情况</th><th>系统与界面表现</th></tr></thead>
+            <tbody>
+              ${s.exceptionTable.map(row => `<tr><td><strong>${esc(row.scene)}</strong></td><td>${esc(row.effect)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="sol-block" id="sec-5">
+        <div class="sol-head"><h3>五、工作记录、界面模块与联调验收</h3></div>
+        <div class="sol-sub">最近 7 天工作记录规则</div>
+        <ol class="ordered-points">
+          ${s.workLogRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        <div class="sol-sub">1211 界面模块导览（点击切换左侧场景）</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>画面</th><th>核心职责</th></tr></thead>
+            <tbody>
+              ${s.uiSummaryTable.map(row => `
+                <tr>
+                  <td><button type="button" class="jump-link-btn" data-jump-screen="${esc(row.screenId)}">${esc(row.name)}</button></td>
+                  <td>${esc(row.desc)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">核心联调验收要点</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>验收项</th><th>通过标准</th></tr></thead>
+            <tbody>
+              ${s.acceptanceTable.map(row => `<tr><td><strong>${esc(row.area)}</strong></td><td>${esc(row.rule)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }
+
+  for (const card of livingLogicBody.querySelectorAll(".anno-item[data-pin-id]")) {
+    const pid = card.dataset.pinId;
+    card.addEventListener("mouseenter", () => setActiveHighlight(pid, { hover: pid }));
+    card.addEventListener("mouseleave", () => setActiveHighlight("", { hover: "" }));
+    card.addEventListener("click", e => {
+      const locateBtn = e.target.closest("[data-locate-pin]");
+      if (!livingState.annotate || locateBtn) {
+        if (!livingState.annotate) setAnnotate(true);
+        setActiveHighlight(pid, { select: true });
+        postToDemo({ type: "demo:highlight", pinId: pid });
+      } else {
+        const toggleNext = livingState.selectedPinId === pid ? "" : pid;
+        setActiveHighlight(pid, { select: true, toggle: true });
+        postToDemo({ type: "demo:highlight", pinId: toggleNext });
+      }
+    });
+  }
+
+  for (const btn of livingLogicBody.querySelectorAll("[data-jump-screen]")) {
+    btn.addEventListener("click", () => {
+      livingState.screenId = btn.dataset.jumpScreen;
+      livingState.selectedPinId = "";
+      renderLivingScreenTabs();
+      renderSidebarContent();
+      syncLivingHash();
+      postToDemo({ type: "demo:scene", screenId: btn.dataset.jumpScreen });
+    });
+  }
+}
+
+function renderLivingModeControls() {
+  const on = livingState.annotate;
+  livingReview.dataset.annotate = on ? "on" : "off";
+  modePrototypeBtn.setAttribute("aria-pressed", String(!on));
+  modeAnnotateBtn.setAttribute("aria-pressed", String(on));
+  livingReview.dataset.docs = livingState.docsOpen ? "open" : "closed";
+  const label = livingState.docsOpen ? "收起文档" : "展开文档";
+  toggleLivingDocsBtn.setAttribute("aria-pressed", String(livingState.docsOpen));
+  toggleLivingDocsBtn.setAttribute("aria-label", label);
+  toggleLivingDocsBtn.title = label;
+  requestAnimationFrame(renderStageGeometryAndOverlay);
+}
+
+function renderLivingView() {
+  if (verSwitch) {
+    for (const btn of verSwitch.querySelectorAll("[data-ver-id]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.verId === livingState.ver));
+    }
+  }
+  renderLivingScreenTabs();
+  renderSidebarContent();
+  renderLivingModeControls();
+  postToDemo({ type: "demo:version", version: livingState.ver });
+  postToDemo({ type: "demo:annotate", on: livingState.annotate });
+  postToDemo({ type: "demo:measure" });
+}
+
+function switchTopShellMode(mode) {
+  viewMode = mode;
+  const isLiving = mode === "living";
+  livingReview.hidden = !isLiving;
+  livingControls.hidden = !isLiving;
+  review.hidden = isLiving;
+  releaseControls.hidden = isLiving;
+
+  if (isLiving) {
+    modePrototypeBtn.textContent = "原型";
+    paneStage.textContent = "原型";
+    paneDocs.textContent = "PRD 方案";
+  } else {
+    modePrototypeBtn.textContent = "原型";
+    paneStage.textContent = "原型";
+    paneDocs.textContent = "需求";
+  }
+}
+
+// =========================================================================
+// 监听点阵舞台尺寸变化 + 左右可拖拽分隔条
+// =========================================================================
+
+if (typeof ResizeObserver !== "undefined" && stageCanvas) {
+  let resizeRaf = 0;
+  const ro = new ResizeObserver(() => {
+    if (viewMode !== "living") return;
+    const ow = stageCanvas.offsetWidth;
+    const oh = stageCanvas.offsetHeight;
+    if (Math.abs(ow - lastStageOuterW) <= 1 && Math.abs(oh - lastStageOuterH) <= 1) return;
+    lastStageOuterW = ow;
+    lastStageOuterH = oh;
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      renderStageGeometryAndOverlay();
+    });
+  });
+  ro.observe(stageCanvas, { box: "border-box" });
+}
+
+(function setupSplitResize() {
+  if (!splitResizer) return;
+  let dragging = false;
+  splitResizer.addEventListener("pointerdown", e => {
+    dragging = true;
+    document.body.classList.add("is-resizing");
+    splitResizer.setPointerCapture(e.pointerId);
+  });
+  splitResizer.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const rect = livingReview.getBoundingClientRect();
+    const rawSide = rect.right - e.clientX - 10;
+    const minSide = 340;
+    const maxSide = Math.max(minSide, Math.min(rect.width - 360, Math.floor(rect.width * 0.68)));
+    const next = Math.max(minSide, Math.min(maxSide, rawSide));
+    livingReview.style.setProperty("--sidebar-w", next + "px");
+    renderStageGeometryAndOverlay();
+  });
+  const stopDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove("is-resizing");
+    renderStageGeometryAndOverlay();
+  };
+  splitResizer.addEventListener("pointerup", stopDrag);
+  splitResizer.addEventListener("pointercancel", stopDrag);
+})();
+
+// =========================================================================
+// Legacy 历史快照与 AI创作工作台兼容逻辑
+// =========================================================================
+
 function fileUrl(key) {
   const base = currentWorkspace.dir.split("/").concat(currentRelease.version).map(encodeURIComponent).join("/");
   return base + "/" + encodeURIComponent(currentWorkspace.files[key]);
 }
 
 function setPane(pane) {
+  if (viewMode === "living") {
+    setLivingPane(pane);
+    return;
+  }
   review.dataset.activePane = pane;
-  for (const button of document.querySelectorAll("[data-pane]")) {
+  document.addEventListener("click", event => {
+  if (workspaceMenu?.open && !workspaceMenu.contains(event.target)) workspaceMenu.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && workspaceMenu?.open) {
+    workspaceMenu.open = false;
+    workspaceMenu.querySelector("summary")?.focus();
+  }
+});
+for (const button of document.querySelectorAll("[data-pane]")) {
     button.setAttribute("aria-pressed", String(button.dataset.pane === pane));
   }
 }
@@ -184,10 +1509,6 @@ function collectScreens(doc) {
   });
 }
 
-function cardOnLeft(left) {
-  return parseFloat(left) > 58;
-}
-
 function renderDesignPins() {
   const screen = designScreens[designScreenIndex];
   designPins.replaceChildren();
@@ -224,28 +1545,33 @@ function makeCard(pin, selected) {
   return card;
 }
 
-function showDesignScreen(screenIndex, pinIndex) {
-  const screen = designScreens[screenIndex];
-  if (!screen) return;
-  designScreenIndex = screenIndex;
-  openPinKey = pinIndex >= 0 ? pinKey(screenIndex, pinIndex) : "";
-  if (designImage.src !== screen.src) designImage.src = screen.src;
-  designImage.alt = screen.caption;
-  stageHeading.textContent = screen.caption;
-  prototypeLink.href = screen.src;
-  renderDesignPins();
-  if (pinIndex >= 0) screen.pins[pinIndex].pin.scrollIntoView({ block: "nearest", inline: "nearest" });
-  refreshShellMeta();
-}
-
 function showPrdCards(screen, pinIndex) {
   screen.pins.forEach((pin, index) => pin.pin.classList.toggle("is-open", index === pinIndex));
 }
 
+function updateLivingAnnotationMode(on) {
+  if (livingState.annotate !== on && activeLivingWsId === "action") {
+    livingState.manualScale = null;
+  }
+  livingState.annotate = on;
+  if (!on) {
+    livingState.selectedPinId = "";
+    livingState.hoverPinId = "";
+  }
+}
+
 function setAnnotate(on) {
+  if (viewMode === "living") {
+    updateLivingAnnotationMode(on);
+    renderLivingModeControls();
+    postToDemo({ type: "demo:annotate", on });
+    if (on) postToDemo({ type: "demo:measure" });
+    syncLivingHash();
+    return;
+  }
   review.dataset.annotate = on ? "on" : "off";
-  document.querySelector("#mode-prototype").setAttribute("aria-pressed", String(!on));
-  document.querySelector("#mode-annotate").setAttribute("aria-pressed", String(on));
+  modePrototypeBtn.setAttribute("aria-pressed", String(!on));
+  modeAnnotateBtn.setAttribute("aria-pressed", String(on));
   const doc = prototype.contentDocument;
   if (doc) doc.documentElement.dataset.annotate = on ? "on" : "off";
   renderDesignPins();
@@ -351,7 +1677,7 @@ function stagedPins() {
 function refreshShellMeta() {
   const staged = stagedPins();
   document.querySelector("#annotation-count").textContent = "批注 " + annotationTotal();
-  document.querySelector("#stage-count").textContent = String(staged.length);
+  stageCountEl.textContent = String(staged.length);
   const pageName = currentWorkspace?.kind === "design"
     ? (designScreens[designScreenIndex]?.caption || "设计稿")
     : "交互原型";
@@ -556,17 +1882,89 @@ function renderReleaseList(workspace) {
   }
 }
 
+function setDirOpen(open, persist = true) {
+  if (!appBody) return;
+  appBody.dataset.dir = open ? "open" : "closed";
+  toggleDirBtn?.setAttribute("aria-pressed", String(open));
+  if (persist) {
+    try {
+      localStorage.setItem("tclaw_prd_dir_open", open ? "1" : "0");
+    } catch {}
+  }
+  requestAnimationFrame(renderStageGeometryAndOverlay);
+}
+
+(function initDirPanel() {
+  setDirOpen(false, false);
+})();
+
 function applyRoute() {
-  const { workspace, release, explicit } = resolve(readRoute());
-  const same = currentWorkspace?.id === workspace.id && currentRelease?.version === release.version;
+  const route = readRoute();
+  const { workspace, release, explicit } = resolve(route);
+
+  for (const button of workspaceNav.querySelectorAll("[data-workspace]")) {
+    const isAct = button.dataset.workspace === workspace.id;
+    button.setAttribute("aria-pressed", String(isAct));
+  }
+  if (crumbGroup) crumbGroup.textContent = LIVING_CONFIGS[workspace.id]?.group || "工作台";
+  if (crumbItem) crumbItem.textContent = workspace.name;
+
+  if (isLivingRoute(route, { workspace, release, explicit })) {
+    const cfg = LIVING_CONFIGS[workspace.id];
+    const wsChanged = activeLivingWsId !== workspace.id || viewMode !== "living";
+    activeLivingWsId = workspace.id;
+    livingPrd = cfg.data;
+    livingReview.dataset.ws = activeLivingWsId;
+    currentWorkspace = workspace;
+    currentRelease = release;
+
+    if (wsChanged) {
+      livingState.screenId = livingPrd.screens[0].id;
+      livingState.ver = cfg.defaultVer;
+      livingState.selectedPinId = "";
+      livingState.hoverPinId = "";
+      livingState.manualScale = null;
+      initVersionFilter();
+    } else {
+      initVersionFilter();
+    }
+
+    if (route.screen && livingPrd.screens.some(s => s.id === route.screen)) {
+      livingState.screenId = route.screen;
+    }
+    if (route.mode === "prototype" || route.mode === "solution" || route.mode === "logic") updateLivingAnnotationMode(false);
+    else if (route.mode === "annotate") updateLivingAnnotationMode(true);
+    if (route.ver && livingPrd.versions.some(v => v.id === route.ver)) {
+      livingState.ver = route.ver;
+    }
+
+    if (livingDemoFrame.getAttribute("src") !== cfg.frameSrc) {
+      livingDemoReady = false;
+      reportedAnchors = [];
+      livingDemoFrame.setAttribute("src", cfg.frameSrc);
+      livingDemoFrame.title = cfg.titlePrefix;
+    }
+
+    switchTopShellMode("living");
+    document.title = activeLivingWsId === "ai-create"
+      ? `TCLaw · AI创作工作台 PRD (${livingState.ver})`
+      : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : "1211"})`;
+    if (lightbox.open) lightbox.close();
+    renderLivingView();
+    if (livingDemoReady) postToDemo({ type: "demo:scene", screenId: livingState.screenId });
+    return;
+  }
+
+  const same = viewMode === "legacy" && currentWorkspace?.id === workspace.id && currentRelease?.version === release.version;
   currentWorkspace = workspace;
   currentRelease = release;
+  switchTopShellMode("legacy");
   document.title = "TCLaw · " + workspace.name;
-  for (const button of workspaceNav.querySelectorAll("[data-workspace]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.workspace === workspace.id));
-  }
   renderReleaseList(workspace);
   releaseSelect.value = explicit ? release.version : "";
+  const legacyOn = review.dataset.annotate !== "off";
+  modePrototypeBtn.setAttribute("aria-pressed", String(!legacyOn));
+  modeAnnotateBtn.setAttribute("aria-pressed", String(legacyOn));
   if (same) return;
   pendingAnnotation = undefined;
   prototypeReady = false;
@@ -606,11 +2004,11 @@ function setZoom(index) {
   applyZoom();
 }
 
-function openLightbox() {
-  if (!designImage.getAttribute("src")) return;
-  lightboxCaption.textContent = currentWorkspace.name + "设计稿";
-  lightboxImage.alt = designImage.alt;
-  if (lightboxImage.src !== designImage.src) lightboxImage.src = designImage.src;
+function openLightboxFor(src, caption) {
+  if (!src) return;
+  lightboxCaption.textContent = caption || "设计稿";
+  lightboxImage.alt = caption || "设计稿";
+  if (lightboxImage.src !== src) lightboxImage.src = src;
   zoomIndex = 0;
   applyZoom();
   lightbox.showModal();
@@ -627,8 +2025,51 @@ for (const workspace of workspaces) {
   workspaceNav.append(button);
 }
 
+// 接收 iframe 消息
 window.addEventListener("message", event => {
-  if (event.source !== prototype.contentWindow || event.origin !== frameOrigin) return;
+  if (event.origin !== frameOrigin) return;
+
+  if (event.source === livingDemoFrame?.contentWindow) {
+    const d = event.data;
+    if (!d || typeof d.type !== "string") return;
+    if (d.type === "demo:ready") {
+      livingDemoReady = true;
+      postToDemo({ type: "demo:version", version: livingState.ver });
+      postToDemo({ type: "demo:annotate", on: livingState.annotate });
+      if (livingState.screenId !== livingPrd.screens[0].id) {
+        postToDemo({ type: "demo:scene", screenId: livingState.screenId });
+      } else {
+        postToDemo({ type: "demo:measure" });
+      }
+      return;
+    }
+    if (d.type === "demo:anchors") {
+      const matchesAnnotationViewport = d.viewport?.w === PROTO_W && d.viewport?.h === PROTO_H;
+      reportedAnchors = matchesAnnotationViewport && Array.isArray(d.anchors) ? d.anchors : [];
+      if (d.screenId && livingPrd.screens.some(s => s.id === d.screenId) && d.screenId !== livingState.screenId) {
+        livingState.screenId = d.screenId;
+        livingState.selectedPinId = "";
+        renderLivingScreenTabs();
+        renderSidebarContent();
+        syncLivingHash();
+      }
+      renderStageGeometryAndOverlay();
+      return;
+    }
+    if (d.type === "demo:scene-change") {
+      if (d.screenId && livingPrd.screens.some(s => s.id === d.screenId) && d.screenId !== livingState.screenId) {
+        livingState.screenId = d.screenId;
+        livingState.selectedPinId = "";
+        renderLivingScreenTabs();
+        renderSidebarContent();
+        syncLivingHash();
+      }
+      return;
+    }
+    return;
+  }
+
+  if (event.source !== prototype.contentWindow) return;
   if (event.data?.type === "prd:page") {
     pendingPage = event.data.page;
     applyPrototypePage();
@@ -647,15 +2088,118 @@ window.addEventListener("message", event => {
   }
 });
 
+// 顶栏与舞台事件绑定
+livingScreenSelect?.addEventListener("change", () => {
+  livingState.screenId = livingScreenSelect.value;
+  livingState.selectedPinId = "";
+  renderLivingScreenTabs();
+  renderSidebarContent();
+  syncLivingHash();
+  postToDemo({ type: "demo:scene", screenId: livingState.screenId });
+});
+
+verSwitch?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-ver-id]");
+  if (!btn || btn.dataset.verId === livingState.ver) return;
+  livingState.ver = btn.dataset.verId;
+  livingState.selectedPinId = "";
+  livingState.hoverPinId = "";
+  const curScreen = livingPrd.screens.find(s => s.id === livingState.screenId);
+  if (curScreen?.verOnly && curScreen.verOnly !== livingState.ver) {
+    livingState.screenId = livingPrd.screens[0].id;
+    postToDemo({ type: "demo:scene", screenId: livingState.screenId });
+  }
+  document.title = activeLivingWsId === "ai-create"
+    ? `TCLaw · AI创作工作台 PRD (${livingState.ver})`
+    : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : "1211"})`;
+  renderLivingView();
+  syncLivingHash();
+});
+
+stageZoomOutBtn?.addEventListener("click", () => {
+  const base = livingState.manualScale ?? lastComputedScale;
+  livingState.manualScale = Math.max(0.4, Math.round((base - 0.1) * 100) / 100);
+  renderStageGeometryAndOverlay();
+});
+
+stageZoomInBtn?.addEventListener("click", () => {
+  const base = livingState.manualScale ?? lastComputedScale;
+  livingState.manualScale = Math.min(1.5, Math.round((base + 0.1) * 100) / 100);
+  renderStageGeometryAndOverlay();
+});
+
+stageZoomFitBtn?.addEventListener("click", () => {
+  livingState.manualScale = null;
+  renderStageGeometryAndOverlay();
+});
+
+stageCanvas?.addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const base = livingState.manualScale ?? lastComputedScale;
+  const delta = e.deltaY < 0 ? 0.05 : -0.05;
+  livingState.manualScale = Math.min(1.5, Math.max(0.4, Math.round((base + delta) * 100) / 100));
+  renderStageGeometryAndOverlay();
+}, { passive: false });
+
+stageCanvas?.addEventListener("dblclick", e => {
+  if (e.target.closest(".ext-anno-card, .ext-pin-dot, .stage-frame-box")) return;
+  livingState.manualScale = null;
+  renderStageGeometryAndOverlay();
+});
+
+window.addEventListener("keydown", e => {
+  if (viewMode !== "living" || lightbox.open) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+  if (e.key === "a" || e.key === "A") {
+    setAnnotate(!livingState.annotate);
+  }
+});
+
+toggleLivingDocsBtn.addEventListener("click", () => {
+  livingState.docsOpen = !livingState.docsOpen;
+  renderLivingModeControls();
+});
+
+livingZoomLightboxBtn?.addEventListener("click", () => {
+  const screen = currentLivingScreen();
+  if (!screen?.image) return;
+  openLightboxFor(screen.image, `1211 设计图 · ${screen.title}`);
+});
+
+stageCanvas.addEventListener("click", event => {
+  if (event.target.closest(".ext-anno-card, .ext-pin-dot")) return;
+  if (livingState.selectedPinId) {
+    setActiveHighlight("", { select: true });
+    postToDemo({ type: "demo:highlight", pinId: "" });
+  }
+});
+
 releaseSelect.addEventListener("change", () => navigate(hashFor(currentWorkspace, releaseSelect.value)));
 window.addEventListener("hashchange", applyRoute);
 historyList.addEventListener("click", event => {
   if (event.target.closest("a")) historyList.closest("details").open = false;
 });
+toggleDirBtn?.addEventListener("click", () => {
+  setDirOpen(appBody?.dataset.dir !== "open");
+});
+closeDirBtn?.addEventListener("click", () => {
+  setDirOpen(false);
+});
 workspaceNav.addEventListener("click", event => {
   const button = event.target.closest("[data-workspace]");
-  if (!button || button.dataset.workspace === currentWorkspace?.id) return;
-  const workspace = workspaces.find(item => item.id === button.dataset.workspace);
+  if (!button) return;
+  workspaceMenu.open = false;
+  const targetId = button.dataset.workspace;
+  if (LIVING_CONFIGS[targetId]?.data) {
+    if (viewMode === "living" && activeLivingWsId === targetId) return;
+    navigate(targetId === "action" ? "" : "w=" + encodeURIComponent(targetId));
+    return;
+  }
+  if (targetId === currentWorkspace?.id && viewMode === "legacy") return;
+  const workspace = workspaces.find(item => item.id === targetId);
   if (workspace) navigate(hashFor(workspace, ""));
 });
 for (const button of document.querySelectorAll("[data-pane]")) {
@@ -677,8 +2221,8 @@ for (const button of document.querySelectorAll("[data-annotation]")) {
 documentFrame.addEventListener("load", () => {
   if (activeDocument === "prd") bindPrdAnnotations();
 });
-document.querySelector("#mode-prototype").addEventListener("click", () => setAnnotate(false));
-document.querySelector("#mode-annotate").addEventListener("click", () => setAnnotate(true));
+modePrototypeBtn.addEventListener("click", () => setAnnotate(false));
+modeAnnotateBtn.addEventListener("click", () => setAnnotate(true));
 document.querySelector("#toggle-docs").addEventListener("click", () => {
   const closed = review.dataset.docs !== "closed";
   review.dataset.docs = closed ? "closed" : "open";
@@ -700,9 +2244,9 @@ document.querySelector("#copy-page").addEventListener("click", async () => {
 designPins.addEventListener("click", event => {
   if (event.target !== designPins) return;
   if (openPinKey) locateDesign(designScreenIndex, -1);
-  else openLightbox();
+  else openLightboxFor(designImage.src, currentWorkspace.name + "设计稿");
 });
-zoomDesign.addEventListener("click", openLightbox);
+zoomDesign.addEventListener("click", () => openLightboxFor(designImage.src, currentWorkspace.name + "设计稿"));
 zoomOut.addEventListener("click", () => setZoom(zoomIndex - 1));
 zoomIn.addEventListener("click", () => setZoom(zoomIndex + 1));
 document.querySelector("#zoom-fit").addEventListener("click", () => setZoom(0));
