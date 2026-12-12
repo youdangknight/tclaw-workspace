@@ -14,7 +14,7 @@ node scripts/serve.mjs
 
 ## 工作台
 
-- `action` 行动工作台：源文件在 `source/`，快照在 `docs/versions/<版本号>/`。已发布 2.0、2.1、2.2、2.3。2.3 是二期优化，第一至六章保持 2.2 基线。
+- `action` 行动工作台：源文件在 `source/`，快照在 `docs/versions/<版本号>/`。已发布 2.0、2.1、2.2、2.3。2.2 是上一份定稿。2.3 是完整 PRD，二期内容写在对应章节里。
 - `ai-create` AI创作工作台：源文件在 `source/ai-create/`，快照在 `docs/versions/ai-create/<版本号>/`。0.1 保留设计稿总览。0.2 起是带编号标注的 PRD。0.3 的案例是 4 张图像和 2 条视频，研发任务仍待补充。
 
 增加工作台时，在 `scripts/workspaces.mjs` 追加一项，把 PRD、原型或设计稿和 `tasks.md` 放到对应目录，再用发布脚本归档。页面顶部的切换来自版本清单。
