@@ -29,7 +29,7 @@ const crumbItem = document.querySelector("#crumb-item");
 const workspaceNav = document.querySelector("#workspace-nav");
 const livingControls = document.querySelector("#living-controls");
 const releaseControls = document.querySelector("#release-controls");
-const iterFilterSelect = document.querySelector("#iter-filter");
+const verSwitch = document.querySelector("#ver-switch");
 const toggleLivingDocsBtn = document.querySelector("#toggle-living-docs");
 
 const modePrototypeBtn = document.querySelector("#mode-prototype");
@@ -383,40 +383,28 @@ function svgStateMachine() {
 function svgV1218ArchiveFlow() {
   return `
     <div class="svg-flow-card">
-      <div class="svg-flow-title">流程图 1 · 全页超 7 天自动归档与取消归档防重流</div>
-      <svg viewBox="0 0 640 132" aria-label="自动归档与恢复流程图">
+      <div class="svg-flow-title">流程图 1 · 全页超 7 天自动归档与纯列表呈现</div>
+      <svg viewBox="0 0 640 116" aria-label="自动归档呈现流程图">
         <defs>
           <marker id="arrArch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 1 L8 5 L0 9 z" fill="#7c3aed"/>
           </marker>
-          <marker id="arrArch2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0 1 L8 5 L0 9 z" fill="#059669"/>
-          </marker>
         </defs>
-        <rect x="8" y="16" width="148" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-        <text x="82" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">全部任务（未/已解决）</text>
-        <text x="82" y="53" text-anchor="middle" font-size="10" fill="#475569">检查创建时间 &gt; 7 自然日</text>
-        <text x="82" y="66" text-anchor="middle" font-size="9.5" fill="#64748b">且无「人工移回」标记</text>
-        <line x1="156" y1="45" x2="180" y2="45" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
+        <rect x="8" y="16" width="186" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="101" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 任务创建时间 &gt; 7 天</text>
+        <text x="101" y="54" text-anchor="middle" font-size="10" fill="#475569">作用于全部任务（未/已解决）</text>
+        <line x1="194" y1="43" x2="224" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
 
-        <rect x="182" y="16" width="138" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
-        <text x="251" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">7 天自动归档开启？</text>
-        <text x="251" y="53" text-anchor="middle" font-size="10" fill="#7c3aed">默认开启 · 仅全页有配置</text>
-        <text x="251" y="66" text-anchor="middle" font-size="9.5" fill="#7c3aed">关闭仅停后续自动归档</text>
-        <line x1="320" y1="45" x2="344" y2="45" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
+        <rect x="226" y="16" width="186" height="54" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="319" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">2. 「超过 7 天自动归档」开关</text>
+        <text x="319" y="54" text-anchor="middle" font-size="10" fill="#7c3aed">默认开启 · 仅全页顶部一行配置</text>
+        <line x1="412" y1="43" x2="442" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
 
-        <rect x="346" y="16" width="142" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
-        <text x="417" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">移入全页「已归档」</text>
-        <text x="417" y="53" text-anchor="middle" font-size="10" fill="#2563eb">不计入主列表与侧栏计数</text>
-        <text x="417" y="66" text-anchor="middle" font-size="9.5" fill="#2563eb">可看来源 / 标解决 / 进对话</text>
-        <line x1="488" y1="45" x2="510" y2="45" stroke="#059669" stroke-width="1.5" marker-end="url(#arrArch2)"/>
+        <rect x="444" y="16" width="188" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="538" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 全页「已归档」纯列表呈现</text>
+        <text x="538" y="54" text-anchor="middle" font-size="10" fill="#2563eb">仅展示标题/来源/状态 · 不计主计数</text>
 
-        <rect x="512" y="16" width="120" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
-        <text x="572" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">取消归档</text>
-        <text x="572" y="53" text-anchor="middle" font-size="10" fill="#047857">移回主列表 + 恢复计数</text>
-        <text x="572" y="66" text-anchor="middle" font-size="9.5" fill="#047857">标记不再二次自动归档</text>
-
-        <text x="8" y="106" font-size="10.5" fill="#64748b">* 对话右侧侧栏空间受限，不展示归档入口；仅在一级菜单「流程工作台」全页提供「已归档」与开关。</text>
+        <text x="8" y="96" font-size="10.5" fill="#64748b">* 侧栏空间受限不加归档入口；归档弹窗重点做轻量收拢呈现，不堆砌复杂重操作。</text>
       </svg>
     </div>
   `;
@@ -607,12 +595,23 @@ function svgAiChatHandoff() {
   `;
 }
 
-function initVersionFilter(forceRebuild = false) {
-  if (!livingPrd) return;
-  if (!forceRebuild && iterFilterSelect.options.length) return;
-  iterFilterSelect.replaceChildren();
+function initVersionFilter() {
+  if (!livingPrd || !verSwitch) return;
+  verSwitch.replaceChildren();
+  if (livingPrd.versions.length <= 1) {
+    const tag = document.createElement("span");
+    tag.className = "ver-static-tag";
+    tag.textContent = livingPrd.versions[0]?.label || "1211 版本";
+    verSwitch.append(tag);
+    return;
+  }
   for (const item of livingPrd.versions) {
-    iterFilterSelect.add(new Option(item.label, item.id));
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.verId = item.id;
+    btn.textContent = item.id === "1218-v0.1" ? "1218 V0.1" : item.id;
+    btn.setAttribute("aria-pressed", String(item.id === livingState.ver));
+    verSwitch.append(btn);
   }
 }
 
@@ -999,9 +998,6 @@ function renderAiCreateSolutionHtml() {
           </tbody>
         </table>
       </div>
-      <ol class="ordered-points">
-        ${models.excluded.map(x => `<li><strong>暂不接入：${esc(x.name)}</strong>（${esc(x.modality)}）— ${esc(x.reason)}</li>`).join("")}
-      </ol>
     </section>
 
     <section class="sol-block" id="sec-3">
@@ -1025,6 +1021,8 @@ function renderAiCreateSolutionHtml() {
       <ol class="ordered-points">
         ${s.chatHandoffRules.map(r => `<li>${esc(r)}</li>`).join("")}
       </ol>
+      <div class="sol-sub">发送调用参数契约（提交至 TCLaw 默认对话）</div>
+      <div class="prompt-box">${esc(s.dispatchPayloadTemplate)}</div>
     </section>
 
     <section class="sol-block" id="sec-5">
@@ -1079,9 +1077,7 @@ function renderSidebarContent() {
 
   const isAiCreate = activeLivingWsId === "ai-create";
   const isV1218 = !isAiCreate && livingState.ver === "1218-v0.1";
-  solutionHeading.textContent = isAiCreate
-    ? "AI创作 1211 · PRD"
-    : (isV1218 ? "1218（V0.1）· PRD" : "1211 版本 · PRD");
+  solutionHeading.textContent = isV1218 ? "1218（V0.1）· PRD" : "1211 版本 · PRD";
 
   if (isAiCreate) {
     livingLogicBody.innerHTML = renderAiCreateSolutionHtml();
@@ -1150,7 +1146,7 @@ function renderSidebarContent() {
       </section>
 
       <section class="sol-block" id="sec-reg">
-        <div class="sol-head"><h3>五、核心回归用例与后续规划</h3></div>
+        <div class="sol-head"><h3>五、核心回归用例</h3></div>
         <div class="table-wrap">
           <table class="prd-table">
             <thead><tr><th>操作场景</th><th>预期结果</th></tr></thead>
@@ -1159,12 +1155,6 @@ function renderSidebarContent() {
             </tbody>
           </table>
         </div>
-        <details class="future-backlog">
-          <summary>后续版本规划参考（不纳入 1218 V0.1 开发范围）</summary>
-          <ol class="ordered-points">
-            ${d.futureBacklog.map(item => `<li>${esc(item)}</li>`).join("")}
-          </ol>
-        </details>
       </section>
     `;
   } else {
@@ -1313,13 +1303,19 @@ function renderLivingModeControls() {
   modePrototypeBtn.setAttribute("aria-pressed", String(!on));
   modeAnnotateBtn.setAttribute("aria-pressed", String(on));
   livingReview.dataset.docs = livingState.docsOpen ? "open" : "closed";
-  toggleLivingDocsBtn.textContent = livingState.docsOpen ? "收起文档" : "展开文档";
+  const label = livingState.docsOpen ? "收起文档" : "展开文档";
   toggleLivingDocsBtn.setAttribute("aria-pressed", String(livingState.docsOpen));
+  toggleLivingDocsBtn.setAttribute("aria-label", label);
+  toggleLivingDocsBtn.title = label;
   requestAnimationFrame(renderStageGeometryAndOverlay);
 }
 
 function renderLivingView() {
-  iterFilterSelect.value = livingState.ver;
+  if (verSwitch) {
+    for (const btn of verSwitch.querySelectorAll("[data-ver-id]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.verId === livingState.ver));
+    }
+  }
   renderLivingScreenTabs();
   renderSidebarContent();
   renderLivingModeControls();
@@ -1912,9 +1908,9 @@ function applyRoute() {
       livingState.selectedPinId = "";
       livingState.hoverPinId = "";
       livingState.manualScale = null;
-      initVersionFilter(true);
+      initVersionFilter();
     } else {
-      initVersionFilter(false);
+      initVersionFilter();
     }
 
     if (route.screen && livingPrd.screens.some(s => s.id === route.screen)) {
@@ -2085,8 +2081,10 @@ livingScreenSelect?.addEventListener("change", () => {
   postToDemo({ type: "demo:scene", screenId: livingState.screenId });
 });
 
-iterFilterSelect.addEventListener("change", () => {
-  livingState.ver = iterFilterSelect.value;
+verSwitch?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-ver-id]");
+  if (!btn || btn.dataset.verId === livingState.ver) return;
+  livingState.ver = btn.dataset.verId;
   livingState.selectedPinId = "";
   livingState.hoverPinId = "";
   const curScreen = livingPrd.screens.find(s => s.id === livingState.screenId);
@@ -2118,6 +2116,31 @@ stageZoomFitBtn?.addEventListener("click", () => {
   renderStageGeometryAndOverlay();
 });
 
+stageCanvas?.addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const base = livingState.manualScale ?? lastComputedScale;
+  const delta = e.deltaY < 0 ? 0.05 : -0.05;
+  livingState.manualScale = Math.min(1.5, Math.max(0.4, Math.round((base + delta) * 100) / 100));
+  renderStageGeometryAndOverlay();
+}, { passive: false });
+
+stageCanvas?.addEventListener("dblclick", e => {
+  if (e.target.closest(".ext-anno-card, .ext-pin-dot, .stage-frame-box")) return;
+  livingState.manualScale = null;
+  renderStageGeometryAndOverlay();
+});
+
+window.addEventListener("keydown", e => {
+  if (viewMode !== "living" || lightbox.open) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+  if (e.key === "a" || e.key === "A") {
+    setAnnotate(!livingState.annotate);
+  }
+});
+
 toggleLivingDocsBtn.addEventListener("click", () => {
   livingState.docsOpen = !livingState.docsOpen;
   renderLivingModeControls();
@@ -2143,9 +2166,6 @@ historyList.addEventListener("click", event => {
   if (event.target.closest("a")) historyList.closest("details").open = false;
 });
 toggleDirBtn?.addEventListener("click", () => {
-  setDirOpen(appBody?.dataset.dir !== "open");
-});
-brandCrumb?.addEventListener("click", () => {
   setDirOpen(appBody?.dataset.dir !== "open");
 });
 closeDirBtn?.addEventListener("click", () => {

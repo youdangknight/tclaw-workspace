@@ -337,36 +337,48 @@
     .page-jump-input { width: 34px; height: 24px; border: 1px solid var(--line); border-radius: 5px; text-align: center; font-size: 11.5px; }
 
     /* ============== 对话页 + 贴边可拖拽侧栏 ============== */
-    .chat-view { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .chat-view { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; background: #fff; }
+    .chat-body-split { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
     .chat-main { flex: 1; min-width: 240px; display: flex; flex-direction: column; min-height: 0; background: #fff; }
-    .chat-topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-bottom: 1px solid var(--line-soft); }
+    .chat-topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid var(--line-soft); background: #fff; flex: none; }
     .chat-top-title { font-size: 13px; font-weight: 600; color: var(--ink); }
     .chat-top-right { display: flex; align-items: center; gap: 8px; }
     .quota-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f4f4f6; color: var(--muted); }
     .quota-badge i { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; }
-    .sidebar-toggle-btn { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--body); }
-    .sidebar-toggle-btn.is-on { background: #eff6ff; border-color: #93c5fd; color: var(--blue); }
+    .sidebar-toggle-btn { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; color: var(--body); }
+    .sidebar-toggle-btn.is-on { background: #f4f4f6; border-color: #d4d4d8; color: var(--ink); }
 
     .chat-scroll { flex: 1; min-height: 0; overflow: auto; padding: 16px 22px; display: flex; flex-direction: column; }
     .chat-welcome { margin: auto; width: min(520px, 100%); text-align: center; }
     .chat-welcome h2 { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
-    .chat-thread { width: min(620px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .chat-thread { width: min(620px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .msg-user { align-self: flex-end; max-width: 88%; background: #f4f4f6; padding: 10px 13px; border-radius: 10px; font-size: 12px; white-space: pre-wrap; line-height: 1.55; }
     .msg-user-time { display: block; margin-top: 6px; font-size: 10.5px; color: var(--soft); text-align: right; }
-    .msg-ai { align-self: flex-start; max-width: 92%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font-size: 12.5px; line-height: 1.6; background: #fff; }
-    .msg-ai-head { display: flex; align-items: center; gap: 6px; font-weight: 650; margin-bottom: 5px; }
-    .msg-ai-head img { width: 22px; height: 24px; object-fit: contain; }
-    .tool-trace {
+    .msg-ai { align-self: flex-start; max-width: 96%; padding: 2px 0; font-size: 12.5px; line-height: 1.65; color: var(--ink); background: transparent; }
+    .step-collapse {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: #f5f3ff;
-      color: #6d28d9;
-      font-size: 11px;
-      font-weight: 600;
-      margin-bottom: 7px;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fafafa;
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-bottom: 8px;
+    }
+    .tool-trace {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafafa;
+      color: var(--body);
+      font-size: 11.5px;
+      font-weight: 500;
+      margin-bottom: 8px;
     }
     .todo-receipt {
       border: 1px solid #ddd6fe;
@@ -405,24 +417,28 @@
     .send-btn { width: 28px; height: 28px; border-radius: 50%; background: #18181b; color: #fff; display: grid; place-items: center; }
     .send-btn:disabled { background: #e4e4e7; color: #a1a1aa; }
 
-    /* 贴边侧栏 + 8px 拖拽把手 */
+    /* 悬浮感贴边侧栏 + 8px 拖拽把手 */
     .side-resizer {
       width: 8px;
-      background: var(--line-soft);
+      background: transparent;
       cursor: col-resize;
       flex: none;
       display: grid;
       place-items: center;
     }
-    .side-resizer::before { content: ""; width: 2px; height: 32px; border-radius: 99px; background: #cbd5e1; }
+    .side-resizer::before { content: ""; width: 2px; height: 32px; border-radius: 99px; background: #e2e8f0; }
     .side-resizer:hover::before, .side-resizer.is-drag::before { background: var(--blue); }
     .chat-workbench-side {
       width: 340px;
       min-width: 240px;
       display: flex;
       flex-direction: column;
-      background: #fafafa;
-      border-left: 1px solid var(--line);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+      margin: 8px 10px 8px 0;
+      overflow: hidden;
       min-height: 0;
     }
     .cwb-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px 8px; background: #fff; }
@@ -473,28 +489,31 @@
     .form-field textarea { min-height: 76px; resize: vertical; }
     .char-counter { text-align: right; font-size: 11px; color: var(--soft); margin-top: 3px; }
 
-    /* 归档弹窗（1218 V0.1） */
+    /* 极简归档弹窗（1218 V0.1） */
     .archive-config-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: #f5f3ff;
-      border: 1px solid #e9d5ff;
-      margin-bottom: 10px;
+      padding: 8px 2px 10px;
+      border-bottom: 1px solid var(--line-soft);
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
     }
-    .archive-config-text strong { display: block; font-size: 12.5px; color: var(--ink); }
-    .archive-config-text span { font-size: 11px; color: var(--muted); }
-    .archive-card {
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      background: #fafafa;
+    .archive-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 2px;
+      border-bottom: 1px solid var(--line-soft);
     }
-    .archive-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; }
+    .archive-row:last-child { border-bottom: 0; }
+    .archive-row-main { min-width: 0; flex: 1; }
+    .archive-row-title { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .archive-row-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 
     /* 导航设置浮层 */
     .nav-popover { position: fixed; top: 52px; right: 22px; width: 268px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); z-index: 45; overflow: hidden; }
@@ -631,16 +650,17 @@
 
       <!-- 2. 对话页 + 贴边可拖拽行动工作台侧栏 -->
       <section class="chat-view" id="chat-view" hidden>
-        <div class="chat-main">
-          <header class="chat-topbar">
-            <span class="chat-top-title" id="chat-top-title">新对话</span>
-            <div class="chat-top-right">
-              <span class="quota-badge"><i></i>日额度剩余99%</span>
-              <button type="button" class="sidebar-toggle-btn is-on" id="btn-toggle-cwb" title="打开工作台" data-prd="side-entry">
-                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
-              </button>
-            </div>
-          </header>
+        <header class="chat-topbar">
+          <span class="chat-top-title" id="chat-top-title">新对话</span>
+          <div class="chat-top-right">
+            <span class="quota-badge"><i></i>日额度剩余99%</span>
+            <button type="button" class="sidebar-toggle-btn is-on" id="btn-toggle-cwb" title="打开工作台" data-prd="side-entry">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h8"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="chat-body-split">
+          <div class="chat-main">
 
           <div class="chat-scroll" id="chat-scroll">
             <div class="chat-welcome" id="chat-welcome">
@@ -709,6 +729,7 @@
 
           <div class="cwb-cards" id="cwb-card-list"></div>
         </aside>
+        </div>
       </section>
     </main>
   </div>
@@ -783,10 +804,7 @@
       </div>
       <div class="modal-body">
         <div class="archive-config-bar" data-prd="v1218-archive-toggle">
-          <div class="archive-config-text">
-            <strong>超过 7 天自动归档</strong>
-            <span>作用于全部任务（按创建时间超过 7 个自然日）；关闭仅停后续自动归档。</span>
-          </div>
+          <span>超过 7 天自动归档</span>
           <button type="button" class="switch-pill is-on" id="btn-archive-auto-toggle" aria-pressed="true"><span></span></button>
         </div>
         <div id="archive-list-body" data-prd="v1218-archive-list"></div>
@@ -857,8 +875,7 @@
       "add-submit": { n: 4, ver: "1211", scene: "workbench-full", modal: "add-todo" },
 
       "v1218-archive-toggle": { n: 1, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" },
-      "v1218-archive-list": { n: 2, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" },
-      "v1218-archive-restore": { n: 3, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" }
+      "v1218-archive-list": { n: 2, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" }
     };
 
     const DEFAULT_WORKBENCHES = [
@@ -1208,8 +1225,7 @@
         const todoObj = m.createdTodoId ? state.tasks.find(x => x.id === m.createdTodoId) : null;
         return `
           <div class="msg-ai">
-            <div class="msg-ai-head"><img src="assets/1211/mascot.png" alt="">TCLaw 龙虾</div>
-            ${m.toolTrace ? `<div class="tool-trace">⚙ Use tool · ${esc(m.toolTrace)}</div>` : ""}
+            ${m.toolTrace ? `<div class="tool-trace">⚙ Use tool · ${esc(m.toolTrace)}</div>` : `<div class="step-collapse">⌄ 查看其他 2 个步骤</div>`}
             <div>${esc(m.text).replace(/\n/g, "<br>")}</div>
             ${m.createdTodoId ? `
               <div class="todo-receipt">
@@ -1223,10 +1239,6 @@
                     <button type="button" class="btn-ghost" data-view-todo="${esc(todoObj.id)}">查看</button>
                     <button type="button" class="btn-ghost" data-undo-todo="${esc(todoObj.id)}">撤销</button>
                   </div>` : ""}
-              </div>` : ""}
-            ${m.confirmTaskId ? `
-              <div class="msg-ai-actions">
-                <button type="button" class="btn-dark" data-confirm-resolve="${m.confirmTaskId}">确认完成并标记已解决</button>
               </div>` : ""}
           </div>
         `;
@@ -1260,8 +1272,7 @@
           { role: "user", text: msgText, time: nowStr },
           {
             role: "ai",
-            text: `已收到「${task.title}」的摘要与目标。当前已为你准备推进建议，如需对外提交/发送，我会先展示具体内容由你确认；过程结论将同步记录到卡片「进展」中。`,
-            confirmTaskId: task.id
+            text: `我核对了一下「${task.title}」的当前状态。\n\n已完成上下文与来源核查，你可以直接在对话中继续推进处理或确认对外发送内容；中间结论会同步回写到右侧卡片「进展」中。`
           }
         ];
         if (!task.progress) {
@@ -1320,26 +1331,15 @@
         $("btn-archive-auto-toggle").classList.toggle("is-on", state.autoArchive7d);
         $("btn-archive-auto-toggle").setAttribute("aria-pressed", String(state.autoArchive7d));
         const archList = activeTasksForVersion().filter(t => t.archived);
-        let markedRestore = false;
-        $("archive-list-body").innerHTML = archList.length ? archList.map(t => {
-          const restorePrd = !markedRestore ? (markedRestore = true, 'data-prd="v1218-archive-restore"') : "";
-          return `
-            <div class="archive-card">
-              <div class="task-card-head">
-                <h4 class="task-title">${esc(t.title)}</h4>
-                <span class="status-badge ${t.status === "resolved" ? "is-done" : ""}">${t.status === "resolved" ? "已解决" : "未解决"}</span>
-              </div>
-              ${t.summary ? `<p class="task-summary" style="margin:5px 0">${esc(t.summary)}</p>` : ""}
-              <div class="archive-card-foot">
-                <span class="task-meta">创建于 ${esc(t.time)} ｜ ${t.origin === "manual" ? "手动添加" : "系统来源"}</span>
-                <div style="display:flex;gap:6px">
-                  <button type="button" class="act-btn" data-restore-archive="${t.id}" ${restorePrd}>↩ 取消归档</button>
-                  <button type="button" class="act-btn" data-toggle-resolve="${t.id}">${t.status === "resolved" ? "重开" : "标记已解决"}</button>
-                </div>
-              </div>
+        $("archive-list-body").innerHTML = archList.length ? archList.map(t => `
+          <div class="archive-row">
+            <div class="archive-row-main">
+              <div class="archive-row-title">${esc(t.title)}</div>
+              <div class="archive-row-meta">${t.origin === "manual" ? "手动添加" : "系统来源"} · 创建于 ${esc(t.time)}</div>
             </div>
-          `;
-        }).join("") : `<div class="empty-state">暂无已归档任务</div>`;
+            <span class="status-badge ${t.status === "resolved" ? "is-done" : ""}">${t.status === "resolved" ? "已解决" : "未解决"}</span>
+          </div>
+        `).join("") : `<div class="empty-state">暂无已归档任务</div>`;
       }
 
       if (state.modal === "nav-settings") {
@@ -1634,62 +1634,12 @@
         }
         return;
       }
-      const restoreBtn = e.target.closest("[data-restore-archive]");
-      if (restoreBtn) {
-        const t = state.tasks.find(x => x.id === restoreBtn.dataset.restoreArchive);
-        if (t) {
-          t.archived = false;
-          t.restoredNoAuto = true;
-          renderAll();
-          showToast("已取消归档移回主列表（标记为手动移回，不再二次自动归档）");
-        }
-        return;
-      }
-      const chatBtn = e.target.closest("[data-add-chat]");
-      if (chatBtn) { addTaskToChat(chatBtn.dataset.addChat); return; }
-      const srcBtn = e.target.closest("[data-open-sources]");
-      if (srcBtn) {
-        state.activeSourceTaskId = srcBtn.dataset.openSources;
-        state.modal = "sources-modal";
-        renderAll();
-        notifyParent("demo:scene-change", { screenId: "sources-modal" });
-        return;
-      }
-      const jumpOrigin = e.target.closest("[data-jump-origin]");
-      if (jumpOrigin) { showToast(`已校验本人权限，模拟打开「${jumpOrigin.dataset.jumpOrigin}」原文`); return; }
-      const viewTodo = e.target.closest("[data-view-todo]");
-      if (viewTodo) {
-        state.scene = "workbench-full";
-        state.modal = "";
-        state.fullFilter.status = "all";
-        state.fullFilter.source = "all";
-        renderAll();
-        notifyParent("demo:scene-change", { screenId: "workbench-full" });
-        return;
-      }
-      const undoTodo = e.target.closest("[data-undo-todo]");
-      if (undoTodo) {
-        const tid = undoTodo.dataset.undoTodo;
-        state.tasks = state.tasks.filter(x => x.id !== tid);
-        renderAll();
-        showToast("已撤销本次对话创建的待办");
-        return;
-      }
       const fillChip = e.target.closest("[data-fill-prompt]");
       if (fillChip) {
         $("composer-input").value = fillChip.dataset.fillPrompt;
         $("btn-send").disabled = false;
         $("composer-input").focus();
         return;
-      }
-      const confirmBtn = e.target.closest("[data-confirm-resolve]");
-      if (confirmBtn) {
-        const t = state.tasks.find(x => x.id === confirmBtn.dataset.confirmResolve);
-        if (t) {
-          t.status = "resolved";
-          renderAll();
-          showToast("已确认完成，任务同步更新为已解决");
-        }
       }
     });
 
