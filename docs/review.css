@@ -586,6 +586,17 @@ h2 { margin: 0; font-size: 13.5px; color: var(--ink); }
   background: #fff;
 }
 
+.living-review[data-ws="action"][data-annotate="off"] .stage-dot-canvas {
+  background: #fff;
+  scrollbar-gutter: auto;
+}
+
+.living-review[data-ws="action"][data-annotate="off"] .stage-frame-box {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* 外部标注层（仅在标注模式下显示） */
 .stage-overlay {
   position: absolute;

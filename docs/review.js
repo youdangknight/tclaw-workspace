@@ -675,6 +675,7 @@ function renderStageGeometryAndOverlay() {
   lastStageOuterH = outerH;
 
   const annotate = livingState.annotate;
+  const fillPrototypeStage = activeLivingWsId === "action" && !annotate;
   const usableW = annotate ? Math.max(200, outerW - 14) : outerW;
   const availW = usableW;
   const availH = outerH;
@@ -706,7 +707,9 @@ function renderStageGeometryAndOverlay() {
 
   const sidePad = 14;
   let fitScale = 1;
-  if (!annotate) {
+  if (fillPrototypeStage) {
+    fitScale = 1;
+  } else if (!annotate) {
     fitScale = Math.min((availW - 32) / PROTO_W, (availH - 32) / PROTO_H, 1);
     fitScale = Math.max(0.35, fitScale);
   } else if (dualCorridors) {
@@ -727,12 +730,15 @@ function renderStageGeometryAndOverlay() {
     : fitScale;
   lastComputedScale = scale;
 
-  const frameW = Math.floor(PROTO_W * scale);
-  const frameH = Math.floor(PROTO_H * scale);
+  const viewportW = fillPrototypeStage ? outerW : PROTO_W;
+  const viewportH = fillPrototypeStage ? outerH : PROTO_H;
+  const frameW = Math.floor(viewportW * scale);
+  const frameH = Math.floor(viewportH * scale);
 
-  let frameLeft = 16;
-  if (!annotate || !showCards) {
-    frameLeft = Math.max(16, Math.floor((availW - frameW) / 2));
+  const framePadding = fillPrototypeStage ? 0 : 16;
+  let frameLeft;
+  if (!showCards) {
+    frameLeft = Math.max(framePadding, Math.floor((availW - frameW) / 2));
   } else if (dualCorridors) {
     frameLeft = Math.max(sidePad + EXT_CARD_W + EXT_GUTTER, Math.floor((availW - frameW) / 2));
   } else if (needRight) {
@@ -742,15 +748,17 @@ function renderStageGeometryAndOverlay() {
     const totalW = EXT_CARD_W + EXT_GUTTER + frameW;
     frameLeft = Math.max(sidePad + EXT_CARD_W + EXT_GUTTER, Math.floor((availW - totalW) / 2) + EXT_CARD_W + EXT_GUTTER);
   }
-  const frameTop = Math.max(16, Math.floor((availH - frameH) / 2));
+  const frameTop = Math.max(framePadding, Math.floor((availH - frameH) / 2));
 
-  const frameStyleKey = `${frameLeft},${frameTop},${frameW},${frameH},${scale}`;
+  const frameStyleKey = `${frameLeft},${frameTop},${viewportW},${viewportH},${scale}`;
   if (frameStyleKey !== lastFrameStyleKey) {
     lastFrameStyleKey = frameStyleKey;
     stageFrameBox.style.left = frameLeft + "px";
     stageFrameBox.style.top = frameTop + "px";
     stageFrameBox.style.width = frameW + "px";
     stageFrameBox.style.height = frameH + "px";
+    livingDemoFrame.style.width = viewportW + "px";
+    livingDemoFrame.style.height = viewportH + "px";
     livingDemoFrame.style.transform = `scale(${scale})`;
     stageScaleLabel.textContent = Math.round(scale * 100) + "%";
   }
@@ -773,8 +781,8 @@ function renderStageGeometryAndOverlay() {
   stageMarkersLayer.replaceChildren();
 
   if (!annotate) {
-    const reqW = frameLeft + frameW + 16;
-    const reqH = frameTop + frameH + 16;
+    const reqW = frameLeft + frameW + framePadding;
+    const reqH = frameTop + frameH + framePadding;
     stageInner.style.minWidth = reqW > outerW ? reqW + "px" : "";
     stageInner.style.height = reqH > outerH ? reqH + "px" : "";
     return;
@@ -1531,13 +1539,20 @@ function showPrdCards(screen, pinIndex) {
   screen.pins.forEach((pin, index) => pin.pin.classList.toggle("is-open", index === pinIndex));
 }
 
+function updateLivingAnnotationMode(on) {
+  if (livingState.annotate !== on && activeLivingWsId === "action") {
+    livingState.manualScale = null;
+  }
+  livingState.annotate = on;
+  if (!on) {
+    livingState.selectedPinId = "";
+    livingState.hoverPinId = "";
+  }
+}
+
 function setAnnotate(on) {
   if (viewMode === "living") {
-    livingState.annotate = on;
-    if (!on) {
-      livingState.selectedPinId = "";
-      livingState.hoverPinId = "";
-    }
+    updateLivingAnnotationMode(on);
     renderLivingModeControls();
     postToDemo({ type: "demo:annotate", on });
     if (on) postToDemo({ type: "demo:measure" });
@@ -1916,8 +1931,8 @@ function applyRoute() {
     if (route.screen && livingPrd.screens.some(s => s.id === route.screen)) {
       livingState.screenId = route.screen;
     }
-    if (route.mode === "prototype" || route.mode === "solution" || route.mode === "logic") livingState.annotate = false;
-    else if (route.mode === "annotate") livingState.annotate = true;
+    if (route.mode === "prototype" || route.mode === "solution" || route.mode === "logic") updateLivingAnnotationMode(false);
+    else if (route.mode === "annotate") updateLivingAnnotationMode(true);
     if (route.ver && livingPrd.versions.some(v => v.id === route.ver)) {
       livingState.ver = route.ver;
     }
@@ -2028,7 +2043,8 @@ window.addEventListener("message", event => {
       return;
     }
     if (d.type === "demo:anchors") {
-      reportedAnchors = Array.isArray(d.anchors) ? d.anchors : [];
+      const matchesAnnotationViewport = d.viewport?.w === PROTO_W && d.viewport?.h === PROTO_H;
+      reportedAnchors = matchesAnnotationViewport && Array.isArray(d.anchors) ? d.anchors : [];
       if (d.screenId && livingPrd.screens.some(s => s.id === d.screenId) && d.screenId !== livingState.screenId) {
         livingState.screenId = d.screenId;
         livingState.selectedPinId = "";
