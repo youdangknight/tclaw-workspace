@@ -147,6 +147,26 @@ a:hover { text-decoration: underline; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.workspace-menu { position: relative; min-width: 0; }
+.workspace-menu > summary { list-style: none; cursor: pointer; border-radius: 6px; padding: 4px 7px; }
+.workspace-menu > summary::-webkit-details-marker { display: none; }
+.workspace-menu > summary:hover, .workspace-menu[open] > summary { background: #f1f5f9; }
+.workspace-menu-list {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 10px;
+  z-index: 30;
+  min-width: 180px;
+  padding: 5px;
+  display: grid;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .14);
+}
+.workspace-option { width: 100%; padding: 9px 10px; text-align: left; border: 0; border-radius: 6px; background: transparent; color: var(--body); cursor: pointer; }
+.workspace-option:hover, .workspace-option[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue); }
 
 /* 主体容器与可折叠左侧模块目录树 */
 .app-body {

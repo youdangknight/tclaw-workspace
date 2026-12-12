@@ -130,10 +130,7 @@
       padding: 12px 22px 10px;
       border-bottom: 1px solid var(--line-soft);
     }
-    .wb-tabs { display: flex; align-items: center; gap: 20px; flex: 1; min-width: 0; }
-    .wb-tab { font-size: 14px; font-weight: 500; color: var(--muted); padding: 3px 0; position: relative; white-space: nowrap; }
-    .wb-tab.is-active { color: var(--ink); font-weight: 700; }
-    .wb-tab.is-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--ink); border-radius: 2px; }
+    .wb-select { flex: 1; min-width: 0; max-width: 190px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; }
     .wb-nav-setting-btn {
       width: 28px;
       height: 28px;
@@ -576,7 +573,7 @@
       <!-- 1. 全页行动工作台 -->
       <section class="full-view" id="full-view">
         <header class="wb-topbar">
-          <div class="wb-tabs" id="wb-tabs" data-prd="full-nav"></div>
+          <select class="wb-select" id="wb-select" data-prd="full-nav" aria-label="选择工作台"></select>
           <button type="button" class="wb-nav-setting-btn" id="btn-nav-settings" title="自定义顶部导航栏" data-prd="full-nav-setting">
             <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 4v6m8 2v6m-6-1v6"/></svg>
           </button>
@@ -1051,8 +1048,8 @@
       if (!visibleTabs.some(w => w.id === state.activeWbTab)) {
         state.activeWbTab = visibleTabs[0]?.id || "action";
       }
-      $("wb-tabs").innerHTML = visibleTabs.map(w => `
-        <button type="button" class="wb-tab ${w.id === state.activeWbTab ? "is-active" : ""}" data-wb-tab="${w.id}">${esc(w.name)}</button>
+      $("wb-select").innerHTML = visibleTabs.map(w => `
+        <option value="${w.id}" ${w.id === state.activeWbTab ? "selected" : ""}>${esc(w.name)}</option>
       `).join("");
       $("wb-action-body").hidden = state.activeWbTab !== "action";
       $("wb-other-body").hidden = state.activeWbTab === "action";
@@ -1446,10 +1443,8 @@
       }
     });
 
-    $("wb-tabs").addEventListener("click", e => {
-      const btn = e.target.closest("[data-wb-tab]");
-      if (!btn) return;
-      state.activeWbTab = btn.dataset.wbTab;
+    $("wb-select").addEventListener("change", e => {
+      state.activeWbTab = e.target.value;
       renderWorkbenchTabs();
       scheduleReportAnchors();
     });

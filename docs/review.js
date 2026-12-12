@@ -27,6 +27,7 @@ const brandCrumb = document.querySelector("#brand-crumb");
 const crumbGroup = document.querySelector("#crumb-group");
 const crumbItem = document.querySelector("#crumb-item");
 const workspaceNav = document.querySelector("#workspace-nav");
+const workspaceMenu = document.querySelector("#workspace-menu");
 const livingControls = document.querySelector("#living-controls");
 const releaseControls = document.querySelector("#release-controls");
 const verSwitch = document.querySelector("#ver-switch");
@@ -1416,7 +1417,16 @@ function setPane(pane) {
     return;
   }
   review.dataset.activePane = pane;
-  for (const button of document.querySelectorAll("[data-pane]")) {
+  document.addEventListener("click", event => {
+  if (workspaceMenu?.open && !workspaceMenu.contains(event.target)) workspaceMenu.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && workspaceMenu?.open) {
+    workspaceMenu.open = false;
+    workspaceMenu.querySelector("summary")?.focus();
+  }
+});
+for (const button of document.querySelectorAll("[data-pane]")) {
     button.setAttribute("aria-pressed", String(button.dataset.pane === pane));
   }
 }
@@ -1885,12 +1895,7 @@ function setDirOpen(open, persist = true) {
 }
 
 (function initDirPanel() {
-  let saved = null;
-  try {
-    saved = localStorage.getItem("tclaw_prd_dir_open");
-  } catch {}
-  const initialOpen = saved !== null ? saved === "1" : window.innerWidth >= 1100;
-  setDirOpen(initialOpen, false);
+  setDirOpen(false, false);
 })();
 
 function applyRoute() {
@@ -1900,10 +1905,6 @@ function applyRoute() {
   for (const button of workspaceNav.querySelectorAll("[data-workspace]")) {
     const isAct = button.dataset.workspace === workspace.id;
     button.setAttribute("aria-pressed", String(isAct));
-    if (isAct) {
-      const grp = button.closest("details.dir-group");
-      if (grp) grp.open = true;
-    }
   }
   if (crumbGroup) crumbGroup.textContent = LIVING_CONFIGS[workspace.id]?.group || "工作台";
   if (crumbItem) crumbItem.textContent = workspace.name;
@@ -2190,7 +2191,7 @@ closeDirBtn?.addEventListener("click", () => {
 workspaceNav.addEventListener("click", event => {
   const button = event.target.closest("[data-workspace]");
   if (!button) return;
-  if (window.innerWidth <= 920) setDirOpen(false);
+  workspaceMenu.open = false;
   const targetId = button.dataset.workspace;
   if (LIVING_CONFIGS[targetId]?.data) {
     if (viewMode === "living" && activeLivingWsId === targetId) return;
