@@ -385,6 +385,39 @@ a:hover { text-decoration: underline; }
 
 .living-controls, .release-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .release-controls label { color: var(--muted); font-size: 12.5px; }
+.ver-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid #dfe6f0;
+  background: #eef2f7;
+  gap: 2px;
+}
+.ver-switch button {
+  border: 0;
+  border-radius: 6px;
+  padding: 3px 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.ver-switch button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.6); }
+.ver-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.ver-static-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
 
 select, .release-notes summary {
   border: 1px solid var(--line-strong);
