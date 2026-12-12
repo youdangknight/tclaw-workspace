@@ -8,7 +8,7 @@ export const workspaces = [
     name: "行动工作台",
     kind: "prototype",
     dir: "versions",
-    tasksTitle: "一期研发任务",
+    tasksTitle: "行动工作台研发任务",
     sources: {
       prd: "source/TCLaw-行动工作台-一期PRD-2.0.html",
       prototype: "source/TCLaw-行动工作台-定稿2.0.html",

@@ -110,7 +110,7 @@ function renderNav(){
  $('recent-list').innerHTML=conversations.map((c,i)=>`<button data-action="history" data-index="${i}">${esc(c.title)}</button>`).join('')+'<button data-action="shell" data-label="全球跑备赛提醒">全球跑备赛提醒-18:30</button><button data-action="shell" data-label="家电AI资讯日报">家电AI资讯日报</button><button data-action="shell" data-label="历史任务">查看更多 (4)</button>';
 }
 function card(r){const done=r.status==='resolved';const statusAction=done?'重新打开':'标记已解决';const sourceAction=sourceLabel(r.channel);return `<article class="item-card ${done?'resolved':''}" data-item="${r.id}"><div class="item-top"><span class="kind-dot">${ic(r.type==='activity'?'spark':'edit')}</span><h2 class="item-title">${esc(r.title)}</h2><time class="item-time">${esc(r.time)}</time></div><p class="item-summary">${esc(r.summary)}</p>${r.type==='activity'?`<div class="item-source">${ic(channelIcon(r.channel))}<span>${esc(r.channel)} · ${esc(r.sourceTitle)}${r.refs.length>1?' 等 '+r.refs.length+' 条来源':''}</span><button class="source-link icon-action" data-action="source" data-id="${r.id}" aria-label="${sourceAction}" title="${sourceAction}">${ic('open')}</button></div>`:`<div class="item-source">${ic('edit')}<span>我创建的${r.due?' · 截止 '+esc(r.due):''}</span></div>`}<div class="item-actions"><button data-action="context" data-id="${r.id}">${ic('chat')}加入对话</button><button class="resolve icon-action" data-action="resolve" data-id="${r.id}" aria-label="${statusAction}" title="${statusAction}">${ic(done?'refresh':'check')}</button></div></article>`;}
-function filtered(){return records.filter(r=>r.type===view.tab&&(view.filter==='all'||r.status===view.filter)&&(view.source==='全部来源'||r.refs.some(s=>s.channel===view.source))&&[r.title,r.summary,r.channel,r.sourceTitle,...r.refs.map(s=>s.title)].join(' ').toLowerCase().includes(view.query.toLowerCase())).sort((a,b)=>view.sort==='new'?b.stamp-a.stamp:a.stamp-b.stamp);}
+function filtered(){return records.filter(r=>r.type===view.tab&&(view.filter==='all'||r.status===view.filter||(view.filter==='open'&&r.status==='confirm'))&&(view.source==='全部来源'||r.refs.some(s=>s.channel===view.source))&&[r.title,r.summary,r.channel,r.sourceTitle,...r.refs.map(s=>s.title)].join(' ').toLowerCase().includes(view.query.toLowerCase())).sort((a,b)=>view.sort==='new'?b.stamp-a.stamp:a.stamp-b.stamp);}
 const workspaceDefaults=[{id:'daily',label:'每日行动工作台',visible:true},{id:'silicon',label:'硅基工作台',visible:true}];
 const workspacePrefsKey='tclaw-workspace-nav-v1';
 const copyWorkspaces=value=>value.map(x=>({...x}));
@@ -219,4 +219,191 @@ function normalizeWorkbenchLabels(){document.querySelectorAll('#feed-panel h1').
 const labelObserver=new MutationObserver(normalizeWorkbenchLabels);labelObserver.observe(document.body,{childList:true,subtree:true});
 const compactWorkbenchStyle=document.createElement('style');compactWorkbenchStyle.textContent='.main:has(#full-feed:not([hidden])) .topbar{display:none}.user-msg .message-context{border:0;background:transparent;border-left:2px solid #c9b4df;border-radius:0;padding:5px 0 3px 10px;margin:7px 0 0;color:#756b7d;font-size:12px;line-height:1.55}.user-msg .message-context strong{display:inline;color:#544765;font-size:12px;margin:0 7px 0 0}.user-msg .message-context small{color:#a198a8}.user-msg .message-context br{display:none}';document.head.appendChild(compactWorkbenchStyle);
 $('send').innerHTML=ic('send');$('composer-icons').innerHTML=ic('clip');renderChrome();normalizeWorkbenchLabels();renderMessages();renderContexts();
+</script>
+<script>
+(function () {
+  const style = document.createElement("style");
+  style.textContent = ".phase2-btn{margin-right:8px;border:1px solid #d7c6ea;background:#fff;border-radius:999px;padding:4px 10px;color:#5c4578;cursor:pointer}.phase2-state{margin:4px 0 0;color:#7a5ea0;font-size:12px}.phase2-banner{margin:8px 16px 0;padding:8px 12px;border-radius:10px;background:#f6f1fb;color:#4d3d5e}.phase2-mask{position:fixed;inset:0;background:#15203366;display:grid;place-items:center;z-index:60}.phase2-phone{width:min(360px,calc(100vw - 32px));max-height:min(680px,calc(100vh - 32px));overflow:auto;background:#fff;border-radius:28px;padding:16px 16px 20px;box-shadow:0 18px 50px #15203344}.phase2-phone h2{margin:8px 0;font-size:18px}.phase2-phone button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border:1px solid #eadff5;border-radius:12px;background:#fff;cursor:pointer}.phase2-phone button strong{display:block}.notify-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #f0e8f6}";
+  document.head.append(style);
+  const tools = document.querySelector(".top-tools");
+  const mobileButton = document.createElement("button");
+  mobileButton.type = "button";
+  mobileButton.className = "phase2-btn";
+  mobileButton.dataset.action = "mobile-entry";
+  mobileButton.textContent = "移动端";
+  const notifyButton = document.createElement("button");
+  notifyButton.type = "button";
+  notifyButton.className = "phase2-btn";
+  notifyButton.dataset.action = "notify-settings";
+  notifyButton.textContent = "通知";
+  tools.prepend(notifyButton, mobileButton);
+  const generate = document.createElement("button");
+  generate.type = "button";
+  generate.className = "phase2-btn";
+  generate.dataset.action = "generate-todo";
+  generate.textContent = "一键生成待办";
+  document.querySelector("#send").before(generate);
+  const banner = document.createElement("div");
+  banner.className = "phase2-banner";
+  banner.hidden = true;
+  document.querySelector(".main").prepend(banner);
+  const mask = document.createElement("div");
+  mask.className = "phase2-mask";
+  mask.hidden = true;
+  document.body.append(mask);
+  const notifyPrefs = { confirm: true, due: true, done: true, failure: false, digest: false };
+  const flowText = record => record.flow || (record.status === "confirm" ? "待确认" : record.status === "resolved" ? "已解决" : "未解决");
+  const generatedTitle = () => {
+    const said = [...messages].reverse().find(message => message.role === "user" && message.text.trim());
+    return said ? said.text.trim().slice(0, 40) : "";
+  };
+  const showBanner = text => {
+    banner.hidden = false;
+    banner.textContent = text;
+  };
+  const decorateCards = () => {
+    document.querySelectorAll(".item-card").forEach(card => {
+      const record = get(card.dataset.item);
+      if (!record || record.channel !== "龙虾生成") return;
+      const source = card.querySelector(".item-source span");
+      const label = "龙虾生成 · " + flowText(record);
+      if (source && source.textContent !== label) source.textContent = label;
+      if (record.status === "confirm" && !card.querySelector("[data-action='accept-generated']")) {
+        card.querySelector(".item-actions").insertAdjacentHTML("afterbegin", `<button data-action="accept-generated" data-id="${record.id}">确认入库</button><button data-action="drop-generated" data-id="${record.id}">放弃</button>`);
+      }
+    });
+  };
+  const renderChromeBase = renderChrome;
+  renderChrome = function () {
+    renderChromeBase();
+    decorateCards();
+  };
+  const openMobile = () => {
+    const items = records.filter(record => record.status === "confirm" || record.status === "open");
+    mask.hidden = false;
+    mask.innerHTML = `<div class="phase2-phone" role="dialog" aria-label="移动端快捷列表"><h2>快捷列表</h2><button type="button" data-action="mobile-workbench"><strong>行动工作台</strong><span>${items.length} 条待确认或未解决</span></button><button type="button" data-action="mobile-placeholder" data-label="扫一扫">扫一扫</button><button type="button" data-action="mobile-placeholder" data-label="审批">审批</button><div id="mobile-list"></div><button type="button" data-action="close-mobile">关闭</button></div>`;
+  };
+  const openMobileList = () => {
+    const items = records.filter(record => record.status === "confirm" || record.status === "open");
+    const list = document.querySelector("#mobile-list");
+    list.innerHTML = items.length ? items.map(record => `<button type="button" data-action="mobile-item" data-id="${record.id}"><strong>${esc(record.title)}</strong><span>${esc(flowText(record))}</span></button>`).join("") : "<p>没有待确认或未解决的事项。</p>";
+  };
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+    if (action === "resolve") {
+      const record = get(id);
+      if (record?.status === "confirm") {
+        event.stopImmediatePropagation();
+        toast("待确认的待办请先确认入库，或放弃");
+      }
+      return;
+    }
+    if (action === "context") {
+      const record = get(id);
+      if (record?.channel === "龙虾生成" && record.status === "open") {
+        record.flow = "处理中";
+        save();
+      }
+      return;
+    }
+    if (!["generate-todo", "accept-generated", "drop-generated", "mobile-entry", "mobile-workbench", "mobile-item", "mobile-placeholder", "close-mobile", "notify-settings", "notify-preview", "save-notify"].includes(action)) return;
+    event.stopImmediatePropagation();
+    if (action === "generate-todo") {
+      const title = generatedTitle();
+      if (!title) {
+        toast("先在对话里说出要做的事，再生成待办");
+        return;
+      }
+      if (records.some(record => record.channel === "龙虾生成" && record.title === title && record.status !== "resolved")) {
+        toast("这条待办已经在工作台，不重复创建");
+        view.page = "feed";
+        view.tab = "todo";
+        view.filter = "open";
+        renderChrome();
+        return;
+      }
+      records.unshift({ id: "g" + Date.now(), type: "todo", title, summary: "由当前龙虾对话生成，确认后进入工作台追踪。", status: "confirm", channel: "龙虾生成", sourceTitle: "当前对话", time: "刚刚", stamp: Date.now(), due: "", refs: [], flow: "待确认" });
+      save();
+      messages.push({ role: "ai", text: "已生成待办「" + title + "」。状态是待确认，确认入库后才会进入未解决。" });
+      view.page = "feed";
+      view.tab = "todo";
+      view.filter = "open";
+      renderChrome();
+      renderMessages();
+      toast("已回写到行动工作台，当前是待确认");
+      return;
+    }
+    if (action === "accept-generated") {
+      const record = get(id);
+      if (!record) return;
+      record.status = "open";
+      record.flow = "未解决";
+      save();
+      renderChrome();
+      toast("已确认入库，状态变为未解决");
+      if (notifyPrefs.confirm) showBanner("待确认已处理：「" + record.title + "」现在是未解决。");
+      return;
+    }
+    if (action === "drop-generated") {
+      const index = records.findIndex(record => record.id === id);
+      if (index >= 0) records.splice(index, 1);
+      save();
+      renderChrome();
+      toast("已放弃，未进入未解决");
+      return;
+    }
+    if (action === "mobile-entry") {
+      openMobile();
+      return;
+    }
+    if (action === "mobile-workbench") {
+      openMobileList();
+      return;
+    }
+    if (action === "mobile-item") {
+      const record = get(id);
+      if (!record) return;
+      mask.hidden = true;
+      view.page = "feed";
+      view.tab = "todo";
+      view.filter = "open";
+      renderChrome();
+      toast("已从移动端打开「" + record.title + "」");
+      return;
+    }
+    if (action === "mobile-placeholder") {
+      toast(button.dataset.label + " · 原有快捷入口示意");
+      return;
+    }
+    if (action === "close-mobile") {
+      mask.hidden = true;
+      return;
+    }
+    if (action === "notify-settings") {
+      const row = (key, label) => `<label class="notify-row"><span>${label}</span><input type="checkbox" data-notify="${key}" ${notifyPrefs[key] ? "checked" : ""}></label>`;
+      modal("通知提醒", `<p>选择要接收的提醒。关闭后不再新增，已读不改变待办状态。</p>${row("confirm", "待确认")}${row("due", "到期")}${row("done", "已解决")}${row("failure", "来源同步失败")}${row("digest", "每日摘要")}<p class="mono-tip">演示先出现在工作台内。T 信和手机推送待通道签收。</p>`, `<button class="btn" data-action="notify-preview">预览一条提醒</button><button class="btn primary" data-action="save-notify">保存</button>`);
+      return;
+    }
+    if (action === "save-notify") {
+      document.querySelectorAll("[data-notify]").forEach(input => { notifyPrefs[input.dataset.notify] = input.checked; });
+      document.querySelector("#modal").close();
+      toast("通知设置已保存");
+      return;
+    }
+    if (action === "notify-preview") {
+      document.querySelectorAll("[data-notify]").forEach(input => { notifyPrefs[input.dataset.notify] = input.checked; });
+      if (!notifyPrefs.confirm) {
+        toast("待确认提醒已关闭，不会新增");
+        return;
+      }
+      const target = records.find(record => record.status === "confirm") || records.find(record => record.status === "open");
+      document.querySelector("#modal").close();
+      showBanner(target ? "提醒：请处理「" + target.title + "」。点击工作台中的对应待办。" : "提醒：当前没有待处理事项。");
+      toast("已在工作台内触达一条提醒");
+    }
+  }, true);
+})();
 </script></body></html>

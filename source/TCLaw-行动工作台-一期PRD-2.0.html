@@ -173,10 +173,10 @@
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <p class="eyebrow">TCLaw · 一期产品需求文档 · 2.2 评审版</p>
+      <p class="eyebrow">TCLaw · 行动工作台 · 2.3 二期优化</p>
       <h1>行动工作台</h1>
       <p class="lead">行动工作台把跨应用的信息转化为可执行、可追踪的任务，让 TCLaw 的能力从回答问题延伸到主动发现任务、协助推进并反馈结果。</p>
-      <p class="meta">2026-12-08 · Web 端 · <a href="TCLaw-行动工作台-定稿2.0.html">定稿 2.0 可交互设计稿</a></p>
+      <p class="meta">2026-12-12 · Web 与移动端入口 · <a href="TCLaw-行动工作台-定稿2.0.html">可交互原型</a></p>
     </div>
   </header>
   <div class="body">
@@ -202,6 +202,14 @@
       <a class="sub" href="#review-dialogue">6.4 加入对话</a>
       <a class="sub" href="#review-closure">6.5 销项与状态回写</a>
       <a class="sub" href="#review-log">6.6 工作记录与验收</a>
+      <a href="#phase-two">七、二期优化（2.3）</a>
+      <a class="sub" href="#phase-note">7.1 相对 2.2 的变化</a>
+      <a class="sub" href="#phase-generate">7.2 龙虾生成待办</a>
+      <a class="sub" href="#phase-mobile">7.3 移动端快捷入口</a>
+      <a class="sub" href="#phase-notify">7.4 通知提醒</a>
+      <a class="sub" href="#phase-quick">7.5 与 AWS Quick 的对照</a>
+      <a class="sub" href="#phase-accept">7.6 验收标准</a>
+      <a class="sub" href="#phase-open">7.7 待确认问题</a>
     </nav>
     <article>
       <section id="background">
@@ -642,7 +650,171 @@
           </div>
         </details>
       </section>
-      <footer>TCLaw 行动工作台 · 一期 PRD 2.2 评审版</footer>
+      
+      <section id="phase-two">
+        <h2>七、二期优化（2.3）</h2>
+        <p>第一至六章是已经发布的 2.2 一期基线，规则保持不变。本章只增加二期优化。一期已经把 T 信消息、邮件、日程、OA 待办和 TCLaw 会议纪要收进行动工作台，点任意一条可以进入龙虾对话处理。二期要让龙虾把对话结论生成待办，由工作台追踪和管理，并补上移动端入口和通知提醒。</p>
+        <div class="rule">负责人原话：我们要做一个工具，支持TCLaw一键生成我们的待办，和这个工作台联动起来。这样未来就通过龙虾生成待办，这边追踪和管理，闭环起来。</div>
+        <div class="rule">负责人原话：还有移动端，也可以安排起来。结合quick的，可以在我们的移动端快捷列表的位置，显示一些这个入口。</div>
+        <div class="rule">负责人原话：包括这个工作台，要做一些通知提醒的能力。</div>
+
+        <h3 id="phase-note">7.1 相对 2.2 的变化</h3>
+        <div class="table"><table>
+          <thead><tr><th scope="col">项</th><th scope="col">2.2 已有</th><th scope="col">2.3 新增</th></tr></thead>
+          <tbody>
+            <tr><td>任务从哪里来</td><td>来源识别进「活动」，用户手填进「待办」。</td><td>龙虾对话可以一键生成待办，确认后进入「待办」。</td></tr>
+            <tr><td>状态</td><td>未解决、已解决。处理结果未定仍是未解决。</td><td>生成后先是待确认。确认后才是未解决。对话进行中展示为处理中，完结仍是已解决。</td></tr>
+            <tr><td>端</td><td>Web 全页和对话侧栏。</td><td>移动端快捷列表增加行动工作台入口，打开同一批待确认和未解决。</td></tr>
+            <tr><td>提醒</td><td>工作台内横幅汇报本轮同步。</td><td>待确认、到期和结果可以提醒。用户能设置开关和免打扰。</td></tr>
+          </tbody>
+        </table></div>
+        <p>原型同步可演示三块：对话里的「一键生成待办」和回写后的状态、移动端快捷列表、通知设置和一条触达。演示数据只在本地，不代表已接通 OA 或推送通道。</p>
+
+        <h3 id="phase-generate">7.2 龙虾一键生成待办</h3>
+        <p>用户在龙虾对话里把一件事说清楚之后，用一次确认把它收成工作台待办，之后在工作台追踪，而不是只留在会话记录里。</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">场景</th><th scope="col">用户要完成的事</th></tr></thead>
+          <tbody>
+            <tr><td>对话得出下一步</td><td>刚和龙虾确认「周五前提交本周工时」，希望工作台记住并提醒，而不是自己再填一遍标题。</td></tr>
+            <tr><td>已有活动仍要单列待办</td><td>活动里已有一条来源任务，用户在对话里拆出更具体的行动，单独放进待办追踪。</td></tr>
+            <tr><td>生成后继续处理</td><td>待办入库后，从原对话或工作台卡片继续处理，状态在两处一致。</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table"><table>
+          <thead><tr><th scope="col">功能</th><th scope="col">优先级</th><th scope="col">说明</th></tr></thead>
+          <tbody>
+            <tr><td>对话中的「一键生成待办」</td><td>P0</td><td>出现在当前对话的输入区。没有可用结论时不可生成。</td></tr>
+            <tr><td>生成待确认卡片</td><td>P0</td><td>带出标题、说明和可用的截止日期。标题默认识别当前对话里用户最后一句要做的事，可在确认前修改。</td></tr>
+            <tr><td>确认入库</td><td>P0</td><td>确认后写入「待办」，状态变为未解决，来源记为龙虾生成，并记下产生它的会话。</td></tr>
+            <tr><td>放弃</td><td>P0</td><td>待确认可以放弃。放弃后不进入未解决列表，不发到期提醒。</td></tr>
+            <tr><td>去重</td><td>P0</td><td>同一会话、同一标题已有待确认或未解决时，不再新建，提示回到原待办。</td></tr>
+            <tr><td>状态回写</td><td>P0</td><td>全页、侧栏和移动端读同一条。见下方流转。</td></tr>
+            <tr><td>回到原对话</td><td>P1</td><td>从这条待办「加入对话」时复用生成它的会话；会话已删除则新建，并沿用一期预填规则。</td></tr>
+            <tr><td>改期与补充说明</td><td>P1</td><td>确认前可以改标题、说明、截止日期。确认后的修改沿用待办编辑能力，本期不另做一套。</td></tr>
+          </tbody>
+        </table></div>
+        <p>交互流程：用户在对话中发送并得到可执行结论 → 点击「一键生成待办」 → 核对标题、说明、截止日期 → 确认后工作台「待办」出现这条，状态为未解决；若点放弃，对话里保留生成记录，工作台不增加未解决。之后在工作台点「加入对话」继续处理，卡片展示为处理中；按一期规则标记已解决或收到权威回执后，变为已解决。</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">状态</th><th scope="col">含义</th><th scope="col">进入下一状态</th></tr></thead>
+          <tbody>
+            <tr><td>待确认</td><td>龙虾已起草，用户还没决定要不要追踪。</td><td>确认后变为未解决。放弃后删除这条待确认。</td></tr>
+            <tr><td>未解决</td><td>已经纳入工作台追踪，还没有做完。</td><td>用户从该待办进入对话并尚未完结时，展示为处理中。</td></tr>
+            <tr><td>处理中</td><td>展示态，表示这条待办正由当前会话处理。底层仍是未解决。</td><td>达到一期完成条件并确认，或手动标记，变为已解决。离开会话未完成则回到未解决展示。</td></tr>
+            <tr><td>已解决</td><td>沿用一期。可重新打开。</td><td>重新打开后回到未解决，历史保留。</td></tr>
+          </tbody>
+        </table></div>
+        <div class="rule">边界：不会把对话里的每一句自动变成待办。生成不等于对外发送，发邮件、催办、提交 OA 仍要按一期规则由用户确认。本期不把行动工作台待办写成 OA 正式待办。待确认不计入未解决数量。处理中不是第三种完结状态。</div>
+
+        <h3 id="phase-mobile">7.3 移动端快捷入口</h3>
+        <p>在现有移动端快捷列表放一个行动工作台入口。用户从手机看到待确认和未解决，并可以打开对应事项。完整筛选、来源核对和设置仍以 Web 为准。</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">场景</th><th scope="col">用户要完成的事</th></tr></thead>
+          <tbody>
+            <tr><td>不在电脑前</td><td>从快捷列表进入行动工作台，看到还没确认和还没做完的事。</td></tr>
+            <tr><td>只处理一件</td><td>点开一条，查看标题、状态和来源摘要，再决定是否进入龙虾对话。</td></tr>
+            <tr><td>回到电脑</td><td>手机上确认入库或标记已解决后，Web 全页和侧栏显示同一状态。</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table"><table>
+          <thead><tr><th scope="col">功能</th><th scope="col">优先级</th><th scope="col">说明</th></tr></thead>
+          <tbody>
+            <tr><td>快捷列表入口</td><td>P0</td><td>在移动端已有快捷列表增加「行动工作台」。有待确认或未解决时可以显示数量。</td></tr>
+            <tr><td>移动列表</td><td>P0</td><td>默认展示待确认和未解决，字段与 Web 同一条任务。不在手机上重做活动筛选和来源分页。</td></tr>
+            <tr><td>确认、放弃、标记已解决</td><td>P0</td><td>与 Web 使用同一状态规则。</td></tr>
+            <tr><td>进入对话</td><td>P1</td><td>点「加入对话」只带入任务，不自动发送。手机上的会话与 Web 是同一条。</td></tr>
+            <tr><td>入口排序和红点样式</td><td>P2</td><td>放在快捷列表的哪一格、红点是否合并其他入口，等宿主应用定稿。</td></tr>
+          </tbody>
+        </table></div>
+        <p>交互流程：打开移动端快捷列表 → 点「行动工作台」 → 看到待确认和未解决 → 点一条查看摘要 → 确认入库、放弃、标记已解决，或进入对话。返回后快捷列表上的数量跟着变。</p>
+        <div class="rule">边界：本期不做独立的移动工作台信息架构，不把 Web 的顶部工作台设置、工作记录分页和来源原文预览搬到手机。没有快捷列表的宿主时，入口不能单独上线。手机上的对外操作仍须用户确认。</div>
+
+        <h3 id="phase-notify">7.4 通知提醒</h3>
+        <p>工作台在需要人处理时提醒，而不是把每轮同步都推出去。用户能看到提醒从哪来、点进去到哪一条，并能关掉某一类。</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">场景</th><th scope="col">用户要完成的事</th></tr></thead>
+          <tbody>
+            <tr><td>生成后忘了确认</td><td>待确认超过设定时间仍无人处理时收到提醒，点进去确认或放弃。</td></tr>
+            <tr><td>临近截止</td><td>未解决且有截止日期的待办，在到期前收到一次提醒。</td></tr>
+            <tr><td>结果回来了</td><td>任务变为已解决，或同步失败需要人知道时，能看到结果而不是只在列表里自己发现。</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table"><table>
+          <thead><tr><th scope="col">功能</th><th scope="col">优先级</th><th scope="col">说明</th></tr></thead>
+          <tbody>
+            <tr><td>提醒设置</td><td>P0</td><td>可分别开关：待确认、到期、已解决、来源同步失败。关闭立即生效，只影响以后新产生的提醒。</td></tr>
+            <tr><td>工作台内触达</td><td>P0</td><td>Web 工作台顶部出现一条提醒，写明类型、标题和时间。点击定位到对应任务。同一任务同一类型未读时不重复堆多条。</td></tr>
+            <tr><td>待确认提醒</td><td>P0</td><td>默认在生成后的下一个工作时段提醒一次。用户已确认或放弃则不再发。</td></tr>
+            <tr><td>到期提醒</td><td>P0</td><td>仅对有截止日期的未解决待办。默认提前一个工作日提醒一次。没有截止日期的不发到期提醒。</td></tr>
+            <tr><td>结果提醒</td><td>P1</td><td>状态变为已解决时提醒一次。手动标记和自动回执都算。</td></tr>
+            <tr><td>同步失败提醒</td><td>P1</td><td>沿用一期「失败来源可辨认」。只在该来源本轮失败且用户打开了此类提醒时出现。</td></tr>
+            <tr><td>T 信或移动端推送</td><td>P1</td><td>与工作台内同一条提醒，点开进同一任务。通道未签收前不承诺送达。</td></tr>
+            <tr><td>免打扰</td><td>P1</td><td>默认沿用一期采集窗口之外不发非紧急提醒。到期日当天的提醒可以在工作时段发出。</td></tr>
+            <tr><td>每日摘要</td><td>P2</td><td>每个工作日一条，汇总待确认和即将到期的数量。不做按人、按项目的重要程度排序。</td></tr>
+          </tbody>
+        </table></div>
+        <p>交互流程：在工作台打开「通知」 → 勾选要接收的类型 → 保存。产生提醒后，工作台顶部出现一条，点击后打开对应待办并标为已读。关掉某一类后，该类不再新增。</p>
+        <div class="rule">边界：提醒不是第二份任务列表。已读不改变待办状态。不把知会类活动做成推送。不在一期暂停采集的休息日发送每日摘要。外部推送失败时，工作台内提醒仍然保留。</div>
+
+        <h3 id="phase-quick">7.5 与 AWS Quick 的对照</h3>
+        <p>负责人给出的桌面首页截图里，左侧有新对话、信息流、资料库、自定义、例程、应用程序、空间和更多，下面是最近使用的会话。主区是问候语和输入框，可以选择代理和「智能」模式、用 @ 提醒代理、使用语音。下方有连接「消息收发」和「文件」的引导卡，右上角有无痕模式。下表只写公开文档能够核对的事实。截图上的具体排布，文档没有逐项定义的，不写成 Quick 的正式能力。</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">Quick 里能核对到的能力</th><th scope="col">借鉴</th><th scope="col">不照搬</th></tr></thead>
+          <tbody>
+            <tr><td>信息流汇总消息、邮件和日历，并分成重要、参考、低优先级。待办页可以从来源产生，也可以直接新建，带截止日期和重要程度。</td><td>继续用一个工作台看要处理的事。二期的待确认、未解决和到期提醒，对应该「处理完就减少」的用法。</td><td>不引入知识图谱，不按重要程度重排一期活动，不做每日三次简报，也不把目标定成「信息流必须清空」。</td></tr>
+            <tr><td>待办与信息流分开又相邻。信息流项可以变成待办。</td><td>龙虾对话生成待办，确认后进入工作台待办，形成「生成 → 追踪 → 完成」的闭环。</td><td>不把每一条 T 信或邮件都自动变成待办。一期「活动」和「待办」的分法保留。</td></tr>
+            <tr><td>手机上可以使用对话、信息流、日历和待办，也可以选择代理、@、语音和 Fast／Balanced／Smart 模式。无痕模式和应用程序在手机上不可用。</td><td>在现有移动端快捷列表放行动工作台入口，先看待确认和未解决。</td><td>不做一套 Quick 式移动应用，不在手机上提供无痕模式、应用程序或完整连接器管理。</td></tr>
+            <tr><td>例程可以按时间、收到邮件或 Quick 内事件运行，结果可以送到信息流、Slack 或邮件。定时流程会在完成、需要输入或需要重新登录时发邮件。</td><td>通知只覆盖待确认、到期、已解决和来源失败，并且用户可以开关。</td><td>不做通用例程编排，不把定时任务产品改成 Quick Flows。一期已有的定时采集保持原规则。</td></tr>
+            <tr><td>流程由对话描述后生成步骤，手机上可以发起并查看进度。需要批准时停在 Needs input。</td><td>生成待办和对外动作都保留明确确认。待确认就是这一次确认。</td><td>不提供可视化流程编排，不让用户发布、分享或安装流程。</td></tr>
+            <tr><td>空间用来汇集文件、仪表板、知识库和连接器，对话可以挂上一个空间。知识库来源包括 SharePoint、OneDrive 和 Google Drive。</td><td>截图里的文件连接说明 Quick 用引导卡接入资料。我们的来源仍是已签收的 T 信、OA 和 TCLaw。</td><td>本期不接 SharePoint、OneDrive、Google Drive，也不做空间和资料库产品。</td></tr>
+            <tr><td>桌面无痕模式在对话右上角，不写入长期记忆和最近会话，离开后丢弃。若管理员开启了对话日志投递，无痕对话仍会送到日志目的地。</td><td>不借鉴为功能。这里只记录文档事实，避免把截图上的开关理解成「完全不留痕」。</td><td>行动工作台的任务、状态和提醒需要留痕，不做无痕模式。</td></tr>
+            <tr><td>应用程序是可交互的 Web 应用，动作连接包括 Outlook、SharePoint、OneDrive、Slack、Jira 和 Asana。文档写明应用和 Flows 没有直接打通。</td><td>不在本期范围。闭环只发生在龙虾对话和行动工作台之间。</td><td>不新建应用程序市场，也不用空间做中间数据层。</td></tr>
+          </tbody>
+        </table></div>
+        <p>文档里的响应模式写的是 Fast、Balanced、Smart。负责人截图上的「智能」与 Smart 对应；桌面控件的中文文案以截图为准，不另作推断。语音模式文档标为 Preview，桌面和 iOS、Android 可用，预览中不能用语音批准动作，区域限于美国东部（弗吉尼亚北部）和美国西部（俄勒冈），15 分钟没有对话会结束。本期不把语音生成待办列入范围。</p>
+        <div class="table"><table>
+          <thead><tr><th scope="col">来源</th><th scope="col">用于核对的事实</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/how-quicksuite-works.html">How AWS Quick works</a></td><td>对话、代理、空间、知识库（含 SharePoint、OneDrive、Google Drive）、连接器、Flows、应用程序，以及 Web、桌面、移动共用同一份云端内容。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-feed.html">Stay on top of your work with your proactive feed</a></td><td>信息流的重要程度、简报、自动清掉已处理项、首页直接展示，以及待办页的截止日期、重要程度和从信息流创建。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-flows.html">Flows</a></td><td>用对话创建多步流程；手机和浏览器扩展可以发起并查看进度；需要批准时暂停。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-routines.html">Routines</a></td><td>定时、入站邮件和 Quick 事件三类例程；结果可以送到信息流、Slack 或邮件；依赖本机工具时电脑和桌面应用必须在线。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/schedules-in-quick-flows.html">Scheduling your AWS Quick Flows</a></td><td>定时运行完成、需要继续输入、需要第三方重新登录，以及流程被取消分享、删除或更新时发送邮件。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/mobile-feature-availability.html">Feature availability at a glance</a></td><td>手机上的信息流含日历和待办；语音、@ 和 Fast／Balanced／Smart 可用；无痕模式和应用程序不可用。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/using-quick-chat.html">Chat in AWS Quick</a></td><td>无痕模式在对话界面右上角，离开后不保留；管理员若开启日志投递，无痕对话仍会投递。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-chat-desktop.html">Working with chat</a></td><td>输入 @ 可以指向代理、条目或知识图谱里的人。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/using-voice-mode.html">Using voice mode (Preview)</a></td><td>语音模式的端、区域、15 分钟闲置结束，以及预览中不能用语音批准。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-spaces.html">Spaces</a></td><td>空间汇集文件、仪表板、主题、知识库和应用动作，并受原权限约束。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/connecting-integrations-apps.html">Connecting to integrations in apps in Quick</a></td><td>应用的动作连接举例包括 Outlook、SharePoint、OneDrive、Slack、Jira、Asana；应用和 Flows 没有直接集成。</td></tr>
+            <tr><td><a href="https://docs.aws.amazon.com/quick/latest/userguide/mission-control.html">Mission Control</a></td><td>集中查看代理和流程运行，需要输入时可以在这里继续。手机能力表写明 Mission Control 可用。</td></tr>
+          </tbody>
+        </table></div>
+
+        <h3 id="phase-accept">7.6 验收标准</h3>
+        <div class="table"><table>
+          <thead><tr><th scope="col">场景</th><th scope="col">通过条件</th></tr></thead>
+          <tbody>
+            <tr><td>生成</td><td>当前对话有可执行结论时可以生成。标题、说明、截止日期与确认前看到的一致。没有结论时不能生成。</td></tr>
+            <tr><td>确认与放弃</td><td>确认后只在「待办」增加一条未解决，来源为龙虾生成。放弃后未解决数量不变。同一会话同一标题不产生第二条。</td></tr>
+            <tr><td>状态闭环</td><td>待确认、未解决、处理中展示、已解决在 Web 全页、侧栏和移动列表一致。重新打开后回到未解决，原会话记录还在。</td></tr>
+            <tr><td>不自动外发</td><td>生成和入库都不会发送邮件、消息或提交 OA。对外动作仍走一期确认。</td></tr>
+            <tr><td>移动入口</td><td>快捷列表能打开行动工作台，并看到同一用户的待确认和未解决。手机上的确认、放弃和标记已解决写回同一条。</td></tr>
+            <tr><td>通知</td><td>打开对应开关后，待确认和到期各产生一条可点击提醒，点击后定位到该待办。关掉开关后不再新增。同一任务同一类型不重复堆叠未读。已读不改变任务状态。</td></tr>
+            <tr><td>一期回归</td><td>活动识别、手动添加、加入对话预填、手动和自动已解决、工作记录和顶部工作台设置仍按 2.2 通过。</td></tr>
+          </tbody>
+        </table></div>
+
+        <h3 id="phase-open">7.7 待确认问题</h3>
+        <ol>
+          <li>龙虾生成的待办是否要同时写成 OA 正式待办。本章默认只写入行动工作台。</li>
+          <li>移动端快捷列表属于哪个现有应用，入口名称、图标和排序由谁定。</li>
+          <li>P1 的外部提醒先走 T 信，还是走移动端推送。通道签收前只验收工作台内提醒。</li>
+          <li>待确认默认隔多久提醒一次，未确认是否在次日摘要里继续出现。</li>
+          <li>处理中是否需要后端单独存储。本章按展示态设计，底层仍是未解决。</li>
+          <li>同一会话里用户改了标题再次生成，是更新原待确认，还是视为新待办。</li>
+        </ol>
+      </section>
+
+      <footer>TCLaw 行动工作台 · 2.3 二期优化。第一至六章为 2.2 基线。</footer>
     </article>
   </div>
   <dialog id="figure-viewer" class="viewer" aria-label="查看完整设计图">
