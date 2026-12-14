@@ -130,7 +130,10 @@
       padding: 12px 22px 10px;
       border-bottom: 1px solid var(--line-soft);
     }
-    .wb-select { flex: 1; min-width: 0; max-width: 190px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; }
+    .wb-tabs { display: flex; align-items: center; gap: 20px; flex: 1; min-width: 0; }
+    .wb-tab { font-size: 14px; font-weight: 500; color: var(--muted); padding: 3px 0; position: relative; white-space: nowrap; }
+    .wb-tab.is-active { color: var(--ink); font-weight: 700; }
+    .wb-tab.is-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--ink); border-radius: 2px; }
     .wb-nav-setting-btn {
       width: 28px;
       height: 28px;
@@ -487,18 +490,6 @@
     .char-counter { text-align: right; font-size: 11px; color: var(--soft); margin-top: 3px; }
 
     /* 极简归档弹窗（1218 V0.1） */
-    .archive-config-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 2px 10px;
-      border-bottom: 1px solid var(--line-soft);
-      margin-bottom: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-    }
     .archive-row {
       display: flex;
       align-items: center;
@@ -511,6 +502,28 @@
     .archive-row-main { min-width: 0; flex: 1; }
     .archive-row-title { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .archive-row-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .archive-row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+    .btn-archive-restore {
+      padding: 3px 9px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+    .archive-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 18px;
+      border-top: 1px solid var(--line-soft);
+      background: #fff;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
 
     /* 导航设置浮层 */
     .nav-popover { position: fixed; top: 52px; right: 22px; width: 268px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); z-index: 45; overflow: hidden; }
@@ -573,7 +586,7 @@
       <!-- 1. 全页行动工作台 -->
       <section class="full-view" id="full-view">
         <header class="wb-topbar">
-          <select class="wb-select" id="wb-select" data-prd="full-nav" aria-label="选择工作台"></select>
+          <div class="wb-tabs" id="wb-tabs" data-prd="full-nav"></div>
           <button type="button" class="wb-nav-setting-btn" id="btn-nav-settings" title="自定义顶部导航栏" data-prd="full-nav-setting">
             <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 4v6m8 2v6m-6-1v6"/></svg>
           </button>
@@ -800,11 +813,20 @@
         <button type="button" data-close-modal="archive" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
       <div class="modal-body">
-        <div class="archive-config-bar" data-prd="v1218-archive-toggle">
-          <span>超过 7 天自动归档</span>
-          <button type="button" class="switch-pill is-on" id="btn-archive-auto-toggle" aria-pressed="true"><span></span></button>
-        </div>
         <div id="archive-list-body" data-prd="v1218-archive-list"></div>
+      </div>
+      <div class="archive-pagination" id="archive-pagination" data-prd="v1218-archive-pagination">
+        <span id="archive-total-label">共 0 条</span>
+        <div class="page-controls">
+          <select id="archive-size-select" style="border:1px solid var(--line);border-radius:5px;padding:2px 6px;font-size:11.5px;background:#fff">
+            <option value="5">5 条/页</option>
+            <option value="10">10 条/页</option>
+            <option value="20">20 条/页</option>
+          </select>
+          <button type="button" class="page-btn" id="archive-prev">‹</button>
+          <span id="archive-page-numbers" style="display:inline-flex;gap:4px"></span>
+          <button type="button" class="page-btn" id="archive-next">›</button>
+        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-dark" data-close-modal="archive">关闭</button>
@@ -847,6 +869,7 @@
       "full-pagination": { n: 11, ver: "1211", scene: "workbench-full", modal: "" },
       "v1218-archive-entry": { n: 1, ver: "1218-v0.1", scene: "workbench-full", modal: "" },
       "v1218-meeting-card": { n: 2, ver: "1218-v0.1", scene: "workbench-full", modal: "" },
+      "v1218-manual-archive": { n: 3, ver: "1218-v0.1", scene: "workbench-full", modal: "" },
 
       "side-entry": { n: 1, ver: "1211", scene: "chat-sidebar", modal: "" },
       "side-header-actions": { n: 2, ver: "1211", scene: "chat-sidebar", modal: "" },
@@ -871,8 +894,9 @@
       "add-deadline": { n: 3, ver: "1211", scene: "workbench-full", modal: "add-todo" },
       "add-submit": { n: 4, ver: "1211", scene: "workbench-full", modal: "add-todo" },
 
-      "v1218-archive-toggle": { n: 1, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" },
-      "v1218-archive-list": { n: 2, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" }
+      "v1218-archive-list": { n: 1, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" },
+      "v1218-archive-restore": { n: 2, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" },
+      "v1218-archive-pagination": { n: 3, ver: "1218-v0.1", scene: "workbench-full", modal: "archive-modal" }
     };
 
     const DEFAULT_WORKBENCHES = [
@@ -888,9 +912,9 @@
       version: "1211",
       activePin: "",
       cwbOpen: true,
-      autoArchive7d: true,
       fullFilter: { status: "all", source: "all", page: 1, pageSize: 10 },
       cwbFilter: { status: "all", source: "all" },
+      archivePager: { page: 1, pageSize: 5 },
       savedNav: JSON.parse(JSON.stringify(DEFAULT_WORKBENCHES)),
       draftNav: JSON.parse(JSON.stringify(DEFAULT_WORKBENCHES)),
       activeSourceTaskId: "a1",
@@ -988,6 +1012,56 @@
           detail: "",
           time: "10 天前", stamp: 20,
           refs: []
+        },
+        {
+          id: "arch3", origin: "system", sourceTypes: ["邮件"], status: "resolved", archived: true, restoredNoAuto: false, hasChat: false,
+          title: "确认 Q4 部门云资源预算分配明细",
+          summary: "创建于 11 天前并已确认回执，超过 7 天自动归档。",
+          progress: "",
+          goal: "核对云资源预算分配",
+          detail: "",
+          time: "11 天前", stamp: 18,
+          refs: []
+        },
+        {
+          id: "arch4", origin: "system", sourceTypes: ["T信消息"], status: "open", archived: true, restoredNoAuto: false, hasChat: false,
+          title: "同步海外版登录体验评测问题清单",
+          summary: "创建于 12 天前，超过 7 天自动归档。",
+          progress: "",
+          goal: "梳理并对齐评测问题",
+          detail: "",
+          time: "12 天前", stamp: 16,
+          refs: []
+        },
+        {
+          id: "arch5", origin: "manual", sourceTypes: ["手动添加"], status: "resolved", archived: true, restoredNoAuto: false, hasChat: false,
+          title: "整理设计系统组件库无障碍规范",
+          summary: "创建于 13 天前并已完成，超过 7 天自动归档。",
+          progress: "",
+          goal: "输出组件对比度规范",
+          detail: "",
+          time: "13 天前", stamp: 14,
+          refs: []
+        },
+        {
+          id: "arch6", origin: "system", sourceTypes: ["OA"], status: "resolved", archived: true, restoredNoAuto: false, hasChat: false,
+          title: "审批研发测试机领用申请单",
+          summary: "创建于 15 天前并已审批通过，超过 7 天自动归档。",
+          progress: "",
+          goal: "完成测试机领用审批",
+          detail: "",
+          time: "15 天前", stamp: 12,
+          refs: []
+        },
+        {
+          id: "arch7", origin: "system", sourceTypes: ["日程"], status: "resolved", archived: true, restoredNoAuto: false, hasChat: false,
+          title: "确认月度安全合规宣贯参会回执",
+          summary: "创建于 16 天前，超过 7 天自动归档。",
+          progress: "",
+          goal: "完成宣贯参会确认",
+          detail: "",
+          time: "16 天前", stamp: 10,
+          refs: []
         }
       ],
       workLogs: [
@@ -1048,8 +1122,8 @@
       if (!visibleTabs.some(w => w.id === state.activeWbTab)) {
         state.activeWbTab = visibleTabs[0]?.id || "action";
       }
-      $("wb-select").innerHTML = visibleTabs.map(w => `
-        <option value="${w.id}" ${w.id === state.activeWbTab ? "selected" : ""}>${esc(w.name)}</option>
+      $("wb-tabs").innerHTML = visibleTabs.map(w => `
+        <button type="button" class="wb-tab ${w.id === state.activeWbTab ? "is-active" : ""}" data-wb-tab="${w.id}">${esc(w.name)}</button>
       `).join("");
       $("wb-action-body").hidden = state.activeWbTab !== "action";
       $("wb-other-body").hidden = state.activeWbTab === "action";
@@ -1111,6 +1185,7 @@
       let markedProgress = false;
       let markedAction = false;
       let markedResolved = false;
+      let markedManualArchive = false;
 
       const container = $("full-card-list");
       if (!paged.length) {
@@ -1143,6 +1218,7 @@
               <div class="task-foot">
                 <span class="task-meta">${esc(t.time)} ｜ ${originLabel}${t.deadline ? " · 截止 " + esc(t.deadline) : ""}</span>
                 <div class="task-actions" ${prdAction}>
+                  ${state.version === "1218-v0.1" ? `<button type="button" class="act-btn" data-archive-task="${t.id}" ${!markedManualArchive && !isResolved ? (markedManualArchive = true, 'data-prd="v1218-manual-archive"') : ""}><svg viewBox="0 0 16 16" style="width:13px;height:13px;"><rect x="2" y="3" width="12" height="3" rx="0.8"/><path d="M3 6v6.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V6M6.5 9.5h3"/></svg><span>归档</span></button>` : ""}
                   <button type="button" class="act-btn" data-toggle-resolve="${t.id}">
                     ${isResolved ? "↩ 重新打开" : "✓ 标记已解决"}
                   </button>
@@ -1325,18 +1401,30 @@
       }
 
       if (state.modal === "archive-modal") {
-        $("btn-archive-auto-toggle").classList.toggle("is-on", state.autoArchive7d);
-        $("btn-archive-auto-toggle").setAttribute("aria-pressed", String(state.autoArchive7d));
         const archList = activeTasksForVersion().filter(t => t.archived);
-        $("archive-list-body").innerHTML = archList.length ? archList.map(t => `
+        const ap = state.archivePager;
+        const totalPages = Math.max(1, Math.ceil(archList.length / ap.pageSize));
+        ap.page = Math.max(1, Math.min(ap.page, totalPages));
+        const paged = archList.slice((ap.page - 1) * ap.pageSize, ap.page * ap.pageSize);
+        $("archive-list-body").innerHTML = paged.length ? paged.map((t, idx) => `
           <div class="archive-row">
             <div class="archive-row-main">
               <div class="archive-row-title">${esc(t.title)}</div>
               <div class="archive-row-meta">${t.origin === "manual" ? "手动添加" : "系统来源"} · 创建于 ${esc(t.time)}</div>
             </div>
-            <span class="status-badge ${t.status === "resolved" ? "is-done" : ""}">${t.status === "resolved" ? "已解决" : "未解决"}</span>
+            <div class="archive-row-actions">
+              <span class="status-badge ${t.status === "resolved" ? "is-done" : ""}">${t.status === "resolved" ? "已解决" : "未解决"}</span>
+              <button type="button" class="btn-ghost btn-archive-restore" data-restore-id="${esc(t.id)}"${idx === 0 ? ' data-prd="v1218-archive-restore"' : ''}>恢复</button>
+            </div>
           </div>
         `).join("") : `<div class="empty-state">暂无已归档任务</div>`;
+        $("archive-total-label").textContent = `共 ${archList.length} 条`;
+        $("archive-size-select").value = String(ap.pageSize);
+        $("archive-prev").disabled = ap.page <= 1;
+        $("archive-next").disabled = ap.page >= totalPages;
+        $("archive-page-numbers").innerHTML = Array.from({ length: totalPages }, (_, i) => i + 1)
+          .map(p => `<button type="button" class="page-btn ${p === ap.page ? "is-cur" : ""}" data-arch-page="${p}">${p}</button>`)
+          .join("");
       }
 
       if (state.modal === "nav-settings") {
@@ -1443,8 +1531,10 @@
       }
     });
 
-    $("wb-select").addEventListener("change", e => {
-      state.activeWbTab = e.target.value;
+    $("wb-tabs").addEventListener("click", e => {
+      const btn = e.target.closest("[data-wb-tab]");
+      if (!btn) return;
+      state.activeWbTab = btn.dataset.wbTab;
       renderWorkbenchTabs();
       scheduleReportAnchors();
     });
@@ -1506,15 +1596,47 @@
     });
 
     $("btn-full-archive").addEventListener("click", () => {
+      state.archivePager.page = 1;
       state.modal = "archive-modal";
       renderAll();
       notifyParent("demo:scene-change", { screenId: "archive-modal" });
     });
 
-    $("btn-archive-auto-toggle").addEventListener("click", () => {
-      state.autoArchive7d = !state.autoArchive7d;
+    $("archive-size-select").addEventListener("change", e => {
+      state.archivePager.pageSize = Number(e.target.value) || 5;
+      state.archivePager.page = 1;
       renderModals();
-      showToast(state.autoArchive7d ? "已开启：超过 7 天自动归档" : "已关闭自动归档（已归档任务保留不变）");
+      scheduleReportAnchors(true);
+    });
+    $("archive-prev").addEventListener("click", () => {
+      if (state.archivePager.page > 1) {
+        state.archivePager.page -= 1;
+        renderModals();
+        scheduleReportAnchors(true);
+      }
+    });
+    $("archive-next").addEventListener("click", () => {
+      state.archivePager.page += 1;
+      renderModals();
+      scheduleReportAnchors(true);
+    });
+    $("archive-page-numbers").addEventListener("click", e => {
+      const btn = e.target.closest("[data-arch-page]");
+      if (!btn) return;
+      state.archivePager.page = Number(btn.dataset.archPage) || 1;
+      renderModals();
+      scheduleReportAnchors(true);
+    });
+
+    $("archive-list-body").addEventListener("click", e => {
+      const btn = e.target.closest("[data-restore-id]");
+      if (!btn) return;
+      const task = state.tasks.find(t => t.id === btn.dataset.restoreId);
+      if (!task) return;
+      task.archived = false;
+      renderAll();
+      scheduleReportAnchors(true);
+      showToast("已恢复到主待办列表");
     });
 
     function runResync(btn) {
@@ -1626,6 +1748,17 @@
           t.status = t.status === "resolved" ? "open" : "resolved";
           renderAll();
           showToast(t.status === "resolved" ? "已标记为已解决（全页与侧栏同步）" : "已重新打开为未解决");
+        }
+        return;
+      }
+      const archBtn = e.target.closest("[data-archive-task]");
+      if (archBtn) {
+        const t = state.tasks.find(x => x.id === archBtn.dataset.archiveTask);
+        if (t) {
+          t.archived = true;
+          renderAll();
+          scheduleReportAnchors(true);
+          showToast("已移入「已归档」，可随时恢复");
         }
         return;
       }
