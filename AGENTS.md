@@ -1,10 +1,18 @@
 # TCLaw 评审站维护
 
-本项目按工作台保留正式发布的原型、PRD、设计稿和研发任务快照。页面默认展示行动工作台的最新发布版，固定入口为 https://youdangknight.github.io/tclaw-workspace/ 。
+本项目以演进式 Living PRD 为默认主入口（固定链接 https://youdangknight.github.io/tclaw-workspace/ ），同时按工作台保留历史正式发布的原型、PRD、设计稿和研发任务快照。
 
-- 工作台在 scripts/workspaces.mjs 登记。行动工作台继续在 source/ 根目录编辑 PRD、原型和 tasks.md；其他工作台放在 source/<工作台>/。已发布内容通过对应工作台发布，不要改动行动工作台已有快照的正文。
-- 已正式发布的 docs/versions/ 文件用于历史回看。行动工作台 2.0、2.1、2.2 保持原路径，`#v=2.0` 这类链接继续可用。后续需求通过该工作台的新版本发布。
-- 用户确认发布时，运行 scripts/release.mjs。省略工作台时发布行动工作台；指定工作台时运行 `node scripts/release.mjs --workspace <工作台> <版本号> YYYY-MM-DD "本次变更"`。随后运行 scripts/validate.mjs。发布日期和变更说明使用用户所在时区。
-- 页面批注由 docs/review.js 和 scripts/prototype-bridge.js 对应，用于带交互原型的工作台。原型提供本地演示交互，实际生产能力以当版 PRD 和研发实现为准。
-- 原型、文档或图示修改后，验证正常入口、工作台切换、批注和手机版显示。发布脚本可在项目外的临时副本中验证归档和版本切换。
-- 将新版本和版本清单提交到 main，GitHub Actions 发布 docs/。检查 Pages 部署完成并验证固定链接后交付。
+## 1. Living PRD 主架构与扩展方式
+- 左侧采用可折叠模块目录树（`#prd-dir-panel` / `#workspace-nav`）按一级菜单分组管理（当前「工作台」下含「行动工作台」「AI创作工作台」），顶栏展示面包屑路径，不加红底 `PRD` 徽章。
+- 当前 Living PRD 核心文件位于 `docs/`：
+  - 评审外壳：`index.html`、`review.css`、`review.js`（修改后同步递增 `index.html` 的 `?v=` 缓存参数）。
+  - 行动工作台：`action-1211-demo.html` + `action-prd-data.js`（支持 `1211` 已落地版与 `1218-v0.1` 迭代版；批注仅在左侧舞台展示，右侧保持纯 PRD 方案）。
+  - AI创作工作台：`ai-create-demo.html` + `ai-create-prd-data.js`（内置 15 条真实案例与 6 场景）。
+- 新增模块或工作台时，在 `docs/review.js` 的 `LIVING_CONFIGS` 中登记 `group` 与数据配置，并在 `docs/index.html` 目录树对应 `<details class="dir-group">` 下新增节点。
+
+## 2. 历史快照、发布与校验红线
+- 工作台在 `scripts/workspaces.mjs` 登记；`docs/versions.js` 保持严格 JSON 格式。行动工作台历史快照（`#v=2.0`、`#v=2.1`、`#v=2.2`）和 `docs/versions/` 已有文件用于历史回看，禁止修改其正文。
+- 行动工作台 PRD 与数据文件严禁出现「一期评审」「全部版本」「进行中」「已读仍待办」等已废弃口径；`docs/index.html` 必须保留 `id="workspace-nav"` 以及 `>行动工作台</button>`、`>AI创作工作台</button>` 供校验脚本核对。
+- `review.js` 中点阵舞台缩放必须监听 `{ box: "border-box" }` 并以 `offsetWidth` / `offsetHeight` 计算，防止滚动条出现/消失触发 60fps 抖动循环。
+- 任何原型、样式、脚本或数据改动后，必须运行 `node --check docs/review.js` 与 `node scripts/validate.mjs` 校验通过。
+- 用户确认发布时，运行 `scripts/release.mjs`（指定工作台加 `--workspace <工作台>`），随后运行 `scripts/validate.mjs`，并在用户明确确认后再执行 `git commit` 与推送到 `main`。
