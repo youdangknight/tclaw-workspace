@@ -394,28 +394,28 @@ function svgStateMachine() {
 function svgV1218ArchiveFlow() {
   return `
     <div class="svg-flow-card">
-      <div class="svg-flow-title">流程图 1 · 全页超 7 天自动归档与纯列表呈现</div>
-      <svg viewBox="0 0 640 116" aria-label="自动归档呈现流程图">
+      <div class="svg-flow-title">流程图 1 · 全页自动 / 手动归档与单条恢复</div>
+      <svg viewBox="0 0 640 116" aria-label="自动与手动归档及恢复流程图">
         <defs>
           <marker id="arrArch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 1 L8 5 L0 9 z" fill="#7c3aed"/>
           </marker>
         </defs>
-        <rect x="8" y="16" width="186" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-        <text x="101" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 任务创建时间 &gt; 7 天</text>
-        <text x="101" y="54" text-anchor="middle" font-size="10" fill="#475569">作用于全部任务（未/已解决）</text>
-        <line x1="194" y1="43" x2="224" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
+        <rect x="8" y="16" width="194" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="105" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 超 7 天自动 / 卡片手动归档</text>
+        <text x="105" y="54" text-anchor="middle" font-size="10" fill="#475569">作用于全部任务 · 卡片左侧「归档」</text>
+        <line x1="202" y1="43" x2="226" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
 
-        <rect x="226" y="16" width="186" height="54" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
-        <text x="319" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">2. 「超过 7 天自动归档」开关</text>
-        <text x="319" y="54" text-anchor="middle" font-size="10" fill="#7c3aed">默认开启 · 仅全页顶部一行配置</text>
-        <line x1="412" y1="43" x2="442" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
+        <rect x="228" y="16" width="184" height="54" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="320" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">2. 移入全页「已归档」</text>
+        <text x="320" y="54" text-anchor="middle" font-size="10" fill="#7c3aed">无开关配置 · 不计主列表计数</text>
+        <line x1="412" y1="43" x2="436" y2="43" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrArch)"/>
 
-        <rect x="444" y="16" width="188" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
-        <text x="538" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 全页「已归档」纯列表呈现</text>
-        <text x="538" y="54" text-anchor="middle" font-size="10" fill="#2563eb">仅展示标题/来源/状态 · 不计主计数</text>
+        <rect x="438" y="16" width="194" height="54" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="535" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 列表查看并支持「恢复」</text>
+        <text x="535" y="54" text-anchor="middle" font-size="10" fill="#2563eb">点击恢复回主列表 · 同步计数</text>
 
-        <text x="8" y="96" font-size="10.5" fill="#64748b">* 侧栏空间受限不加归档入口；归档弹窗重点做轻量收拢呈现，不堆砌复杂重操作。</text>
+        <text x="8" y="96" font-size="10.5" fill="#64748b">* 侧栏空间受限不加归档按钮与弹窗入口；恢复后保留原状态与来源，且不再重复自动归档。</text>
       </svg>
     </div>
   `;

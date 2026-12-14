@@ -41,7 +41,7 @@ function defaults(type) {
   return {
     type, ratios: [...groups[type].ratios], resolutions: [...groups[type].resolutions],
     defaultRatio: "1:1", defaultResolution: groups[type].defaultResolution,
-    custom: type === "image",
+    custom: false,
     minDuration: 4, maxDuration: 12, defaultDuration: 5,
   };
 }
@@ -215,7 +215,7 @@ function renderList() {
 
 function modelRow(model) {
   const tags = model.isDefault ? '<span class="status default">默认</span>' : "";
-  const ratios = model.ratios.length ? model.ratios.length + " 种比例" + (model.custom ? " + 自定义" : "") : "";
+  const ratios = model.ratios.length ? model.ratios.length + " 种比例" : "";
   const params = [ratios, model.resolutions.join(" / ")].filter(Boolean);
   return `<tr>
     <td><span class="record-title">${escape(model.name)}</span>${tags}</td>
@@ -288,7 +288,6 @@ function renderModelParams(type, model) {
   const group = groups[type];
   const ratios = [...new Set([...group.ratios, ...model.ratios])];
   const resolutions = [...new Set([...group.resolutions, ...model.resolutions])];
-  const custom = `<label class="inline full"><input type="checkbox" name="custom"${model.custom ? " checked" : ""}> 允许自定义宽高</label>`;
   const duration = [
     field("最短时长（秒）", input("minDuration", model.minDuration, 'type="number" min="1" step="1"')),
     field("最长时长（秒）", input("maxDuration", model.maxDuration, 'type="number" min="1" step="1"')),
@@ -299,7 +298,7 @@ function renderModelParams(type, model) {
     ${checkboxes("支持分辨率", "resolutions", resolutions, model.resolutions)}
     ${field("默认比例", select("defaultRatio", ["", ...model.ratios], model.defaultRatio))}
     ${field("默认分辨率", select("defaultResolution", ["", ...model.resolutions], model.defaultResolution))}
-    ${type === "image" ? custom : duration}`;
+    ${type === "video" ? duration : ""}`;
 }
 
 function updateModelDefaults() {
@@ -318,8 +317,6 @@ function caseAsset(name, label, accept, existing = "") {
     <span>${label}</span>
     <div class="media-existing">${previewMarkup}${description}</div>
     <label class="file-picker">上传${label}<input type="file" name="${name}File" accept="${accept}"></label>
-    <details class="asset-link"><summary>使用素材链接</summary>${input(name, existing.startsWith("upload:") ? "" : existing, 'placeholder="HTTPS 素材地址" aria-label="素材链接"')}</details>
-    ${existing ? `<label class="inline"><input type="checkbox" name="${name}Clear"> 移除现有${label}</label>` : ""}
   </div>`;
 }
 
@@ -407,7 +404,7 @@ function saveModel(data) {
     type: textValue(data, "type"), deployId: textValue(data, "deployId"),
     status: textValue(data, "status"), ratios: data.getAll("ratios"), resolutions: data.getAll("resolutions"),
     defaultRatio: textValue(data, "defaultRatio"), defaultResolution: textValue(data, "defaultResolution"),
-    isDefault: data.has("isDefault"), custom: data.has("custom"),
+    isDefault: data.has("isDefault"), custom: false,
     minDuration: Number(data.get("minDuration")), maxDuration: Number(data.get("maxDuration")),
     defaultDuration: Number(data.get("defaultDuration")),
   };
@@ -452,12 +449,7 @@ function stagedFile(file, accept, files) {
 function caseAssetValue(data, name, accept, files) {
   const file = data.get(name + "File");
   if (file?.size) return stagedFile(file, accept, files);
-  if (data.has(name + "Clear")) return "";
-  const value = textValue(data, name);
-  if (!value) return editing?.[name]?.startsWith("upload:") ? editing[name] : "";
-  const safe = safeLink(value);
-  if (!safe) throw Error("请上传素材或输入有效的 HTTPS 素材地址。");
-  return safe;
+  return editing?.[name] || "";
 }
 
 async function saveCase(data) {
@@ -590,9 +582,9 @@ recordList.addEventListener("keydown", event => {
 
 function setPreviewParams(caseData) {
   const model = modelFor(modelMenu.value);
-  const ratios = [...model.ratios, ...(model.custom ? [["custom", "自定义"]] : [])];
+  const ratios = [...model.ratios];
   $("#preview-ratio").innerHTML = options(ratios, caseData?.ratio || model.defaultRatio);
-  $("#preview-custom").hidden = $("#preview-ratio").value !== "custom";
+  $("#preview-custom").hidden = true;
   $("#preview-resolution").innerHTML = options(model.resolutions, caseData?.clarity || model.defaultResolution);
   $("#preview-duration-field").hidden = previewType !== "video";
   const duration = $("#preview-duration");
