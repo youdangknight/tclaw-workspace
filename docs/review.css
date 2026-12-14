@@ -996,6 +996,13 @@ h2 { margin: 0; font-size: 13.5px; color: var(--ink); }
   font-weight: 600;
 }
 
+.ai-iteration-points { margin-bottom: 11px; }
+.ai-iteration-links, .ai-iteration-models { display: flex; gap: 6px; flex-wrap: wrap; }
+.ai-iteration-links a { border: 1px solid #dbeafe; text-decoration: none; }
+.ai-iteration-links a:hover { background: #dbeafe; }
+.ai-iteration-models { list-style: none; margin: 0 0 8px; padding: 0; }
+.ai-iteration-models li { padding: 3px 7px; border-radius: 5px; background: #f1f5fb; color: var(--ink); font-size: 12px; font-weight: 600; }
+
 /* ============== 历史版本与 AI创作工作台兼容样式 ============== */
 #release-history {
   position: absolute;
