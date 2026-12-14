@@ -41,6 +41,7 @@
       overflow: hidden;
     }
 
+    /* 左侧主菜单（与行动工作台 100% 统一：TCL 线上海外宿主壳） */
     .sys-side {
       background: var(--bg-side);
       border-right: 1px solid var(--line);
@@ -49,34 +50,16 @@
       min-height: 0;
       padding: 10px 8px 8px;
     }
-    .mac-dots {
+    .sys-top-brand {
       display: flex;
       align-items: center;
       gap: 6px;
       padding: 2px 6px 10px;
     }
-    .mac-dots span { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .mac-dots .d1 { background: #ff5f57; }
-    .mac-dots .d2 { background: #febc2e; }
-    .mac-dots .d3 { background: #28c840; }
-    .sys-tools { margin-left: auto; display: flex; gap: 6px; color: var(--muted); }
-    .sys-brand {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 8px 10px;
-      font-weight: 600;
-      font-size: 13px;
-    }
-    .sys-beta {
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--muted);
-      border: 1px solid var(--line);
-      background: #fff;
-      padding: 0 5px;
-      border-radius: 5px;
-    }
+    .tcl-logo { color: #e60012; font-weight: 850; font-size: 16px; letter-spacing: -0.5px; }
+    .tcl-sep { width: 1px; height: 14px; background: #d4d4d8; }
+    .tcl-rings { font-size: 10px; color: #52525b; letter-spacing: -2px; font-weight: 700; }
+    .sys-tools { margin-left: auto; display: flex; gap: 5px; color: var(--muted); }
     .sys-nav { display: grid; gap: 2px; }
     .sys-nav button {
       display: flex;
@@ -96,68 +79,31 @@
       font-weight: 600;
     }
 
-    .chat-list-box {
-      margin-top: 10px;
+    .sys-history {
+      margin-top: 12px;
       padding-top: 10px;
       border-top: 1px solid var(--line);
       flex: 1;
       min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .chat-list-tabs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0 4px 8px;
-      font-size: 11px;
-      color: var(--muted);
-      flex-wrap: nowrap;
-      overflow: hidden;
-    }
-    .chat-list-tabs .active-tab { color: var(--ink); font-weight: 600; }
-    .chat-list-tabs .plus-sm {
-      margin-left: auto;
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      background: #ececef;
-      display: grid;
-      place-items: center;
-      color: var(--ink);
-    }
-    .chat-items {
-      flex: 1;
       overflow: auto;
-      display: grid;
-      gap: 3px;
-      align-content: start;
       scrollbar-width: thin;
     }
-    .chat-item {
+    .sys-sec-title { font-size: 11px; color: var(--muted); padding: 4px 8px; display: flex; justify-content: space-between; }
+    .hist-item {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 7px;
-      padding: 6px;
-      border-radius: 7px;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--body);
       cursor: pointer;
     }
-    .chat-item:hover, .chat-item.is-cur { background: #eaeaef; }
-    .chat-avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #c4b5fd, #93c5fd);
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: #312e81;
-      flex: none;
-    }
-    .chat-item-body { min-width: 0; flex: 1; }
-    .chat-item-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink); }
-    .chat-item-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-item:hover, .hist-item.is-cur { background: #eaeaef; color: var(--ink); }
+    .hist-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hist-item span:last-child { font-size: 10.5px; color: var(--soft); flex: none; }
+
     .sys-profile {
       display: flex;
       align-items: center;
@@ -167,11 +113,11 @@
       font-size: 12.5px;
     }
     .avatar-u {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background: #2563eb;
-      color: #fff;
+      background: #e4e4e7;
+      color: var(--ink);
       font-size: 11px;
       font-weight: 700;
       display: grid;
@@ -192,8 +138,8 @@
     .wb-topbar {
       display: flex;
       align-items: center;
-      gap: 18px;
-      padding: 11px 22px 10px;
+      gap: 20px;
+      padding: 10px 22px 9px;
       border-bottom: 1px solid var(--line-soft);
       flex: none;
       background: #fff;
@@ -205,7 +151,7 @@
       flex: 1;
     }
     .wb-tab {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 500;
       color: var(--muted);
       padding: 3px 0;
@@ -235,13 +181,14 @@
       place-items: center;
       color: var(--body);
     }
+    .wb-setting-btn:hover { background: #f4f4f6; }
 
-    /* AI创作工作台滚动区 */
+    /* AI创作工作台滚动区（精确适配 1080×680 舞台高度） */
     .create-scroll {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 18px 28px 32px;
+      padding: 12px 24px 24px;
       scrollbar-width: thin;
       position: relative;
     }
@@ -249,18 +196,18 @@
     /* Hero 标题区 */
     .hero-box {
       max-width: 720px;
-      margin: 4px auto 16px;
+      margin: 0 auto 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      padding: 4px 12px;
+      gap: 18px;
+      padding: 0 12px;
     }
     .hero-text h1 {
       margin: 0;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 800;
-      line-height: 1.32;
+      line-height: 1.28;
       color: #111827;
       letter-spacing: -0.01em;
     }
@@ -274,13 +221,13 @@
     .hero-spark {
       display: inline-block;
       color: #3b82f6;
-      font-size: 18px;
+      font-size: 16px;
       vertical-align: 2px;
     }
     .hero-illu {
       position: relative;
-      width: 112px;
-      height: 70px;
+      width: 102px;
+      height: 58px;
       flex: none;
     }
     .illu-card {
@@ -288,19 +235,19 @@
       border-radius: 8px;
       background: #fff;
       border: 1px solid #dbeafe;
-      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 5px 12px rgba(37, 99, 235, 0.12);
       display: grid;
       place-items: center;
     }
-    .illu-1 { width: 38px; height: 32px; left: 4px; top: 18px; transform: rotate(-10deg); background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #2563eb; }
-    .illu-2 { width: 34px; height: 28px; left: 40px; top: 4px; transform: rotate(8deg); background: linear-gradient(135deg, #eff6ff, #e0e7ff); color: #4f46e5; }
-    .illu-3 { width: 34px; height: 34px; left: 66px; top: 24px; transform: rotate(-6deg); background: linear-gradient(135deg, #eef2ff, #dbeafe); color: #3b82f6; }
-    .illu-4 { width: 36px; height: 32px; left: 28px; top: 34px; transform: rotate(6deg); background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #2563eb; }
+    .illu-1 { width: 34px; height: 28px; left: 4px; top: 14px; transform: rotate(-10deg); background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #2563eb; }
+    .illu-2 { width: 30px; height: 25px; left: 36px; top: 2px; transform: rotate(8deg); background: linear-gradient(135deg, #eff6ff, #e0e7ff); color: #4f46e5; }
+    .illu-3 { width: 30px; height: 30px; left: 60px; top: 18px; transform: rotate(-6deg); background: linear-gradient(135deg, #eef2ff, #dbeafe); color: #3b82f6; }
+    .illu-4 { width: 32px; height: 28px; left: 26px; top: 28px; transform: rotate(6deg); background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #2563eb; }
 
     /* 创作输入框白卡 */
     .composer-wrap {
       max-width: 720px;
-      margin: 0 auto 20px;
+      margin: 0 auto 14px;
       position: relative;
       z-index: 10;
     }
@@ -309,12 +256,20 @@
       border: 1px solid #e2e8f0;
       border-radius: 16px;
       box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
-      padding: 12px 14px 10px;
+      padding: 10px 12px 8px;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
     .composer-card:focus-within {
       border-color: #cbd5e1;
       box-shadow: 0 6px 24px rgba(37, 99, 235, 0.09);
+    }
+    .composer-card.is-remixed {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16), 0 8px 26px rgba(99, 102, 241, 0.14);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     /* 空态单行（左上传 + 右文本） vs 有图上下两段 */
@@ -483,13 +438,13 @@
     .prompt-textarea {
       flex: 1;
       width: 100%;
-      min-height: 56px;
+      min-height: 48px;
       max-height: 324px;
       border: 0;
       outline: 0;
       resize: none;
-      font-size: 13.5px;
-      line-height: 1.55;
+      font-size: 13px;
+      line-height: 1.5;
       color: var(--ink);
       background: transparent;
       overflow-y: auto;
@@ -502,7 +457,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-top: 10px;
+      margin-top: 8px;
       padding-top: 2px;
       flex-wrap: wrap;
     }
@@ -577,17 +532,18 @@
     }
     .popover-card {
       position: absolute;
-      top: 8px;
+      top: 6px;
       background: #fff;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
       box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
-      padding: 12px;
+      padding: 10px;
+      animation: popIn 0.12s ease-out;
     }
     .pop-title {
       font-size: 11px;
       color: var(--muted);
-      margin: 0 0 7px;
+      margin: 0 0 6px;
       font-weight: 600;
     }
 
@@ -686,22 +642,22 @@
     .px-unit { font-size: 11px; color: var(--muted); font-weight: 600; }
 
     /* 模型列表浮层 */
-    .model-list { display: grid; gap: 3px; }
+    .model-list { display: grid; gap: 2px; }
     .model-opt {
       display: flex;
       align-items: center;
       gap: 10px;
       width: 100%;
       text-align: left;
-      padding: 7px 9px;
+      padding: 5px 8px;
       border-radius: 8px;
       transition: background 0.12s;
     }
     .model-opt:hover { background: #f4f5f7; }
     .model-opt.is-active { background: #f1f5f9; }
     .model-opt-info { flex: 1; min-width: 0; }
-    .model-opt-name { font-size: 12.5px; font-weight: 650; color: var(--ink); }
-    .model-opt-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-opt-name { font-size: 12px; font-weight: 650; color: var(--ink); line-height: 1.3; }
+    .model-opt-desc { font-size: 10.5px; color: var(--muted); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .model-check { color: var(--blue); font-weight: 700; opacity: 0; }
     .model-opt.is-active .model-check { opacity: 1; }
     .model-opt.is-upcoming .model-opt-desc { color: #805418; }
@@ -830,13 +786,13 @@
     }
     .case-modal-wrap {
       position: relative;
-      width: min(880px, 95vw);
-      height: min(620px, 88vh);
+      width: min(840px, 90vw);
+      height: min(560px, 86vh);
     }
     .case-modal-close {
       position: absolute;
-      top: -8px;
-      right: -36px;
+      top: -6px;
+      right: -34px;
       width: 28px;
       height: 28px;
       border-radius: 50%;
@@ -856,6 +812,7 @@
       display: grid;
       grid-template-columns: 1.05fr 0.95fr;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      animation: popIn 0.14s ease-out;
     }
     .modal-media-pane {
       position: relative;
@@ -1188,76 +1145,40 @@
 </head>
 <body>
   <div class="shell">
-    <!-- 左侧宿主边栏 -->
+    <!-- 左侧宿主边栏（与行动工作台 100% 同步线上 TCLaw 宿主结构） -->
     <aside class="sys-side">
-      <div class="mac-dots">
-        <span class="d1"></span><span class="d2"></span><span class="d3"></span>
+      <div class="sys-top-brand">
+        <span class="tcl-logo">TCL</span><span class="tcl-sep"></span><span class="tcl-rings">○○○○○</span>
         <div class="sys-tools">
-          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 11.5v.1M6.5 6.3a1.6 1.6 0 1 1 2.5 1.3c-.6.4-1 .8-1 1.5"/></svg>
-          <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M13 13l-2.5-2.5"/></svg>
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </div>
-      </div>
-      <div class="sys-brand">
-        <span>实业 AI 工作台</span>
-        <span class="sys-beta">Beta</span>
       </div>
       <nav class="sys-nav" id="sys-nav">
         <button type="button" data-nav="chat">
-          <svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5h-5l-3.5 2.5V11H2.5z"/></svg>
-          <span>当前任务</span>
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新对话
         </button>
-        <button type="button">
-          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.2"/></svg>
-          <span>定时任务</span>
+        <button type="button" data-nav="noop">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>定时任务
         </button>
         <button type="button" data-nav="workbench" class="is-active">
-          <svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.8"/><path d="M6 3v10M9.5 3v10"/></svg>
-          <span>工作台</span>
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>流程工作台
         </button>
-        <button type="button">
-          <svg viewBox="0 0 16 16"><circle cx="8" cy="4" r="1.5"/><circle cx="4" cy="11.5" r="1.5"/><circle cx="12" cy="11.5" r="1.5"/><path d="M7 5.2L4.8 10M9 5.2l2.2 4.8M5.5 11.5h5"/></svg>
-          <span>项目</span>
+        <button type="button" data-nav="noop">
+          <svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg>项目
         </button>
-        <button type="button">
-          <svg viewBox="0 0 16 16"><path d="M8 2l1.6 3.7L13.5 7l-3.9 1.3L8 12l-1.6-3.7L2.5 7l3.9-1.3z"/></svg>
-          <span>技能·伙伴·连接器</span>
-        </button>
-        <button type="button">
-          <svg viewBox="0 0 16 16"><path d="M3 4h4l1 1.5h5V13H3z"/></svg>
-          <span>AI资产库</span>
+        <button type="button" data-nav="noop">
+          <svg viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg>技能·伙伴·连接器
         </button>
       </nav>
 
-      <div class="chat-list-box">
-        <div class="chat-list-tabs">
-          <span class="active-tab">全部对话</span>
-          <span>未读99+</span>
-          <span>待处理</span>
-          <span>@我</span>
-          <span class="plus-sm">+</span>
-        </div>
-        <div class="chat-items">
-          <div class="chat-item is-cur">
-            <div class="chat-avatar">梁</div>
-            <div class="chat-item-body">
-              <div class="chat-item-top"><span>梁梦欣</span><span>12:00</span></div>
-              <div class="chat-item-sub">[5条]发给你了哦~</div>
-            </div>
-          </div>
-          <div class="chat-item">
-            <div class="chat-avatar">AI</div>
-            <div class="chat-item-body">
-              <div class="chat-item-top"><span>品牌海报设计</span><span>11:28</span></div>
-              <div class="chat-item-sub">已生成 2K 主图与文案区…</div>
-            </div>
-          </div>
-          <div class="chat-item">
-            <div class="chat-avatar">梁</div>
-            <div class="chat-item-body">
-              <div class="chat-item-top"><span>梁梦欣</span><span>昨天</span></div>
-              <div class="chat-item-sub">[视频]首尾帧转场已确认</div>
-            </div>
-          </div>
+      <div class="sys-history">
+        <div class="sys-sec-title"><span>历史任务 (162)</span></div>
+        <div id="hist-session-list">
+          <div class="hist-item is-cur"><span>循环扇夏季主图生成</span><span>今天</span></div>
+          <div class="hist-item"><span>全球客服协同结尾视频</span><span>今天</span></div>
+          <div class="hist-item"><span>AI 主题 PPT 封面</span><span>昨天</span></div>
+          <div class="hist-item"><span>TCLaw 升级 IP 动效</span><span>12/10</span></div>
+          <div class="hist-item"><span>年度高光回顾数据短片</span><span>12/09</span></div>
         </div>
       </div>
 
@@ -1277,8 +1198,8 @@
             <button type="button" class="wb-tab">智能流程工作台</button>
             <button type="button" class="wb-tab is-active">AI创作工作台</button>
           </div>
-          <button type="button" class="wb-setting-btn" title="导航设置">
-            <svg viewBox="0 0 16 16"><path d="M2 4.5h12M2 8h12M2 11.5h12"/><circle cx="5.5" cy="4.5" r="1.4" fill="#fff"/><circle cx="10.5" cy="8" r="1.4" fill="#fff"/><circle cx="6.5" cy="11.5" r="1.4" fill="#fff"/></svg>
+          <button type="button" class="wb-setting-btn" id="btn-nav-settings" title="自定义顶部导航栏">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 4v6m8 2v6m-6-1v6"/></svg>
           </button>
         </header>
 
@@ -1835,7 +1756,7 @@
 
       if (c.mediaType === "视频") {
         setHTML($("modal-media-host"), `
-          <video src="${esc(c.video)}" poster="${esc(c.cover)}" controls autoplay loop playsinline style="max-width:100%;max-height:540px;"></video>
+          <video src="${esc(c.video)}" poster="${esc(c.cover)}" controls autoplay loop playsinline style="max-width:100%;max-height:490px;"></video>
         `);
       } else {
         setHTML($("modal-media-host"), `
@@ -1985,6 +1906,11 @@
 
       renderAll();
       $("create-scroll").scrollTo({ top: 0, behavior: "smooth" });
+      const card = $("composer-card");
+      card.classList.remove("is-remixed");
+      void card.offsetWidth;
+      card.classList.add("is-remixed");
+      setTimeout(() => card.classList.remove("is-remixed"), 700);
       $("prompt-input").focus();
       showToast(isVid ? "已带入视频提示词、参数及首尾帧（未自动发送）" : "已带入提示词、参数及原图（未自动发送）");
       notifyParent("demo:scene-change", { screenId: state.screenId });
@@ -2070,6 +1996,28 @@
     }
 
     // ============== 事件绑定 ==============
+    $("sys-nav").addEventListener("click", e => {
+      const btn = e.target.closest("[data-nav]");
+      if (!btn) return;
+      const nav = btn.dataset.nav;
+      if (nav === "chat") {
+        state.screenId = "chat-handoff";
+        renderAll();
+        notifyParent("demo:scene-change", { screenId: "chat-handoff" });
+      } else if (nav === "workbench") {
+        state.screenId = state.mode === "video" ? "home-video" : "home-image";
+        state.modalCaseId = null;
+        renderAll();
+        notifyParent("demo:scene-change", { screenId: state.screenId });
+      } else {
+        showToast("当前演示聚焦「流程工作台」与「新对话」");
+      }
+    });
+
+    $("btn-nav-settings")?.addEventListener("click", () => {
+      showToast("顶部导航栏配置与行动工作台共用，可在行动工作台设置");
+    });
+
     document.body.addEventListener("click", e => {
       // 模式切换
       const modeBtn = e.target.closest("[data-set-mode]");

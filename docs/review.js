@@ -57,6 +57,16 @@ const stageMarkersLayer = document.querySelector("#stage-markers-layer");
 const splitResizer = document.querySelector("#split-resizer");
 const solutionHeading = document.querySelector("#solution-heading");
 const livingLogicBody = document.querySelector("#living-logic-body");
+const livingCopyPageBtn = document.querySelector("#living-copy-page");
+const livingPageNameEl = document.querySelector("#living-page-name");
+const livingPageChangeChip = document.querySelector("#living-page-change-chip");
+const livingStatStageEl = document.querySelector("#living-stat-stage");
+const livingStatOtherEl = document.querySelector("#living-stat-other");
+const livingStatChangeWrap = document.querySelector("#living-stat-change-wrap");
+const livingStatChangeEl = document.querySelector("#living-stat-change");
+const livingVersionChangesEl = document.querySelector("#living-version-changes");
+const livingChangesCountEl = document.querySelector("#living-changes-count");
+const livingChangesListEl = document.querySelector("#living-changes-list");
 
 // 兼容旧快照与 AI创作工作台节点
 const releaseSelect = document.querySelector("#release-select");
@@ -1330,6 +1340,209 @@ function renderSidebarContent() {
       postToDemo({ type: "demo:scene", screenId: btn.dataset.jumpScreen });
     });
   }
+
+  renderLivingPageMeta();
+}
+
+function getLivingVersionChanges() {
+  if (!livingPrd) return [];
+  if (activeLivingWsId === "action" && livingState.ver === "1218-v0.1") {
+    const items = [];
+    for (const screen of livingPrd.screens || []) {
+      for (const pin of screen.pins || []) {
+        if (pin.ver === "1218-v0.1") {
+          items.push({
+            title: pin.title,
+            screenId: screen.id,
+            screenName: screen.shortTitle,
+            pinId: pin.id,
+            desc: pin.body,
+          });
+        }
+      }
+    }
+    return items;
+  }
+  if (activeLivingWsId === "ai-create" && livingState.ver === "1218") {
+    const s = livingPrd.v1218Solution;
+    if (!s) return [];
+    return [
+      {
+        title: "后管 · 模型管理",
+        screenId: "",
+        screenName: "后管原型",
+        href: "ai-create-admin-1218.html",
+        desc: s.modelManagement,
+      },
+      {
+        title: "后管 · 案例管理",
+        screenId: "",
+        screenName: "后管原型",
+        href: "ai-create-admin-1218.html#cases",
+        desc: s.caseManagement,
+      },
+      {
+        title: "新增候选模型：" + (s.models || []).map(m => m.name).join(" / "),
+        screenId: "image-params",
+        screenName: "图片输入与参数",
+        pinId: "ai-model-panel",
+        desc: s.modelStatus,
+      },
+    ];
+  }
+  return [];
+}
+
+function updateLivingMetaCounters() {
+  if (!livingPrd || !livingStatStageEl || !livingStatOtherEl) return;
+  const screen = currentLivingScreen();
+  const visiblePins = (screen?.pins || []).filter(pinMatchesVersion);
+  let onStageCount = visiblePins.length;
+  if (reportedAnchors.length > 0) {
+    const anchorIds = new Set(reportedAnchors.map(a => a.id));
+    onStageCount = visiblePins.filter(p => anchorIds.has(p.id)).length;
+  }
+  const otherCount = Math.max(0, visiblePins.length - onStageCount);
+  livingStatStageEl.textContent = String(onStageCount);
+  livingStatOtherEl.textContent = String(otherCount);
+}
+
+function renderLivingPageMeta() {
+  if (!livingPrd || !livingPageNameEl) return;
+  const screen = currentLivingScreen();
+  const changes = getLivingVersionChanges();
+  const pageChanges = changes.filter(item => item.screenId && item.screenId === screen?.id);
+  const pageChangeCount = pageChanges.length;
+
+  livingPageNameEl.textContent = screen?.shortTitle || "—";
+  livingPageNameEl.title = screen?.title || "";
+
+  if (livingPageChangeChip) {
+    livingPageChangeChip.hidden = pageChangeCount === 0;
+  }
+  if (livingStatChangeWrap && livingStatChangeEl) {
+    livingStatChangeWrap.hidden = pageChangeCount === 0;
+    livingStatChangeEl.textContent = String(pageChangeCount);
+  }
+  if (livingChangesCountEl) {
+    livingChangesCountEl.textContent = String(changes.length);
+  }
+
+  if (livingChangesListEl) {
+    if (changes.length === 0) {
+      const targetVer = livingPrd.versions?.find(v => v.id !== livingState.ver);
+      livingChangesListEl.innerHTML = `
+        <div class="living-change-empty">
+          <span>当前为基线版本，暂无增量改动。</span>
+          ${targetVer ? `<button type="button" class="living-change-switch" data-switch-ver="${esc(targetVer.id)}">查看 ${esc(targetVer.label)}</button>` : ""}
+        </div>
+      `;
+    } else {
+      livingChangesListEl.innerHTML = changes.map(item => {
+        if (item.href) {
+          return `
+            <a class="living-change-item" href="${esc(item.href)}" target="_blank" rel="noopener">
+              <span class="living-change-tag">${esc(item.screenName)} ↗</span>
+              <span class="living-change-title">${esc(item.title)}</span>
+            </a>
+          `;
+        }
+        return `
+          <button type="button" class="living-change-item" data-change-screen="${esc(item.screenId)}" data-change-pin="${esc(item.pinId || "")}">
+            <span class="living-change-tag">${esc(item.screenName)}</span>
+            <span class="living-change-title">${esc(item.title)}</span>
+          </button>
+        `;
+      }).join("");
+    }
+  }
+
+  updateLivingMetaCounters();
+}
+
+function buildLivingAiPacket() {
+  if (!livingPrd) return "";
+  const screen = currentLivingScreen();
+  const visiblePins = (screen?.pins || []).filter(pinMatchesVersion);
+  const verObj = livingPrd.versions?.find(v => v.id === livingState.ver);
+  const verLabel = verObj?.label || livingState.ver;
+  const changes = getLivingVersionChanges();
+  const isAiCreate = activeLivingWsId === "ai-create";
+
+  const lines = [
+    `# ${livingPrd.meta?.name || "TCLaw 工作台"}（${verLabel}）`,
+    "",
+    `## 当前页面：${screen?.title || screen?.shortTitle || "—"}`,
+  ];
+  if (screen?.summary) {
+    lines.push("", screen.summary);
+  }
+
+  lines.push("", `## 舞台批注（${visiblePins.length} 条）`);
+  if (visiblePins.length) {
+    visiblePins.forEach((pin, idx) => {
+      const mark = pin.ver !== "1211" ? ` [${pin.ver}]` : "";
+      lines.push(`${idx + 1}. **${pin.title}**${mark}（\`data-prd="${pin.id}"\`）：${pin.body}`);
+    });
+  } else {
+    lines.push("（当前版本该页面无额外批注）");
+  }
+
+  if (changes.length) {
+    lines.push("", `## 本版改动清单（${changes.length} 项）`);
+    changes.forEach((item, idx) => {
+      lines.push(`${idx + 1}. [${item.screenName}] ${item.title}：${item.desc}`);
+    });
+  }
+
+  lines.push("", "## 核心 PRD 规则与契约");
+  if (isAiCreate) {
+    if (livingState.ver === "1218") {
+      const s = livingPrd.v1218Solution;
+      lines.push(
+        `- 模型管理：${s.modelManagement}`,
+        `- 案例管理：${s.caseManagement}`,
+        `- 新增模型（${s.modelStatus}）：${(s.models || []).map(m => m.name).join("、")}`
+      );
+    } else {
+      const s = livingPrd.v1211Solution;
+      const models = livingPrd.models;
+      lines.push(s.tagline, "", "### SIT 模型清单");
+      for (const m of models?.image || []) {
+        lines.push(`- [图像] ${m.name}${m.isDefault ? "（默认）" : ""} | \`${m.deployId}\` | ${m.desc}（${m.sitStatus}）`);
+      }
+      for (const m of models?.video || []) {
+        lines.push(`- [视频] ${m.name}${m.isDefault ? "（默认）" : ""} | \`${m.deployId}\` | ${m.desc}（${m.sitStatus}）`);
+      }
+      lines.push("", "### 对话衔接规则", ...(s.chatHandoffRules || []).map(r => `- ${r}`));
+      if (s.dispatchPayloadTemplate) {
+        lines.push("", "### 发送调用参数契约", "```", s.dispatchPayloadTemplate, "```");
+      }
+    }
+  } else if (livingState.ver === "1218-v0.1") {
+    const d = livingPrd.v1218Solution;
+    lines.push(d.tagline, "", "### 增量对比");
+    for (const r of d.deltaTable || []) {
+      lines.push(`- **${r.dim}**：1211「${r.v1211}」 → 1218「${r.v1218}」`);
+    }
+    if (d.toolSpec) {
+      lines.push("", `### ${d.toolSpec.toolName}`, d.toolSpec.whyTool, "", "参数契约：");
+      for (const p of d.toolSpec.params || []) {
+        lines.push(`- \`${p.field}\`（${p.req}）：${p.rule}`);
+      }
+      lines.push("", `防重与回执：${d.toolSpec.dedupAndReceipt}`);
+    }
+  } else {
+    const s = livingPrd.v1211Solution;
+    lines.push(s.tagline, "", "### 数据源接入");
+    for (const r of s.sourceTable || []) {
+      lines.push(`- **${r.system}**：读取「${r.read}」｜回流「${r.writeback}」`);
+    }
+    lines.push("", "### 对话带入四段式模板", "```", s.promptTemplate || "", "```");
+    lines.push("", "### 核心联调验收", ...(s.acceptanceTable || []).map(r => `- **${r.area}**：${r.rule}`));
+  }
+
+  return lines.join("\n");
 }
 
 function renderLivingModeControls() {
@@ -1443,16 +1656,7 @@ function setPane(pane) {
     return;
   }
   review.dataset.activePane = pane;
-  document.addEventListener("click", event => {
-  if (workspaceMenu?.open && !workspaceMenu.contains(event.target)) workspaceMenu.open = false;
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && workspaceMenu?.open) {
-    workspaceMenu.open = false;
-    workspaceMenu.querySelector("summary")?.focus();
-  }
-});
-for (const button of document.querySelectorAll("[data-pane]")) {
+  for (const button of document.querySelectorAll("[data-pane]")) {
     button.setAttribute("aria-pressed", String(button.dataset.pane === pane));
   }
 }
@@ -1921,6 +2125,10 @@ function setDirOpen(open, persist = true) {
 }
 
 (function initDirPanel() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem("tclaw_prd_dir_open");
+  } catch {}
   setDirOpen(false, false);
 })();
 
@@ -2076,6 +2284,8 @@ window.addEventListener("message", event => {
         renderLivingScreenTabs();
         renderSidebarContent();
         syncLivingHash();
+      } else {
+        updateLivingMetaCounters();
       }
       renderStageGeometryAndOverlay();
       return;
@@ -2187,6 +2397,79 @@ toggleLivingDocsBtn.addEventListener("click", () => {
   renderLivingModeControls();
 });
 
+livingChangesListEl?.addEventListener("click", e => {
+  const switchBtn = e.target.closest("[data-switch-ver]");
+  if (switchBtn) {
+    const nextVer = switchBtn.dataset.switchVer;
+    if (nextVer && nextVer !== livingState.ver && livingPrd.versions.some(v => v.id === nextVer)) {
+      livingState.ver = nextVer;
+      livingState.selectedPinId = "";
+      livingState.hoverPinId = "";
+      document.title = activeLivingWsId === "ai-create"
+        ? `TCLaw · AI创作工作台 PRD (${livingState.ver})`
+        : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : "1211"})`;
+      renderLivingView();
+      syncLivingHash();
+    }
+    return;
+  }
+
+  const changeBtn = e.target.closest("[data-change-screen]");
+  if (!changeBtn) return;
+  const targetScreen = changeBtn.dataset.changeScreen;
+  const targetPin = changeBtn.dataset.changePin || "";
+  if (!targetScreen) return;
+
+  if (!livingState.annotate) {
+    updateLivingAnnotationMode(true);
+    renderLivingModeControls();
+    postToDemo({ type: "demo:annotate", on: true });
+  }
+  const screenChanged = livingState.screenId !== targetScreen;
+  livingState.screenId = targetScreen;
+  livingState.selectedPinId = targetPin;
+  renderLivingScreenTabs();
+  renderSidebarContent();
+  syncLivingHash();
+  if (screenChanged) {
+    postToDemo({ type: "demo:scene", screenId: targetScreen });
+  }
+  if (targetPin) {
+    setTimeout(() => {
+      setActiveHighlight(targetPin, { select: true });
+      postToDemo({ type: "demo:highlight", pinId: targetPin });
+    }, screenChanged ? 120 : 0);
+  }
+});
+
+livingCopyPageBtn?.addEventListener("click", async () => {
+  const text = buildLivingAiPacket();
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;opacity:0;";
+      document.body.append(ta);
+      ta.select();
+      copied = document.execCommand("copy");
+      ta.remove();
+    } catch {
+      copied = false;
+    }
+  }
+  livingCopyPageBtn.textContent = copied ? "已复制" : "复制失败";
+  livingCopyPageBtn.classList.toggle("is-copied", copied);
+  setTimeout(() => {
+    livingCopyPageBtn.textContent = "复制当前页给 AI";
+    livingCopyPageBtn.classList.remove("is-copied");
+  }, 1600);
+});
+
 livingZoomLightboxBtn?.addEventListener("click", () => {
   const screen = currentLivingScreen();
   if (!screen?.image) return;
@@ -2225,6 +2508,15 @@ workspaceNav.addEventListener("click", event => {
   if (targetId === currentWorkspace?.id && viewMode === "legacy") return;
   const workspace = workspaces.find(item => item.id === targetId);
   if (workspace) navigate(hashFor(workspace, ""));
+});
+document.addEventListener("click", event => {
+  if (workspaceMenu?.open && !workspaceMenu.contains(event.target)) workspaceMenu.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && workspaceMenu?.open) {
+    workspaceMenu.open = false;
+    workspaceMenu.querySelector("summary")?.focus();
+  }
 });
 for (const button of document.querySelectorAll("[data-pane]")) {
   button.addEventListener("click", () => setPane(button.dataset.pane));

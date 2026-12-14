@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TCLaw 行动工作台 · PRD</title>
-  <link rel="stylesheet" href="review.css?v=20261212s">
-  <script src="versions.js?v=20261212m" defer></script>
-  <script src="action-prd-data.js?v=20261212m" defer></script>
-  <script src="ai-create-prd-data.js?v=20261212r" defer></script>
-  <script src="review.js?v=20261212r" defer></script>
+  <link rel="stylesheet" href="review.css?v=20261214a">
+  <script src="versions.js?v=20261214a" defer></script>
+  <script src="action-prd-data.js?v=20261214a" defer></script>
+  <script src="ai-create-prd-data.js?v=20261214a" defer></script>
+  <script src="review.js?v=20261214a" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -38,7 +38,12 @@
 
     <div class="living-controls" id="living-controls">
       <div id="ver-switch" class="ver-switch" role="group" aria-label="版本切换"></div>
-      <button type="button" id="toggle-living-docs" aria-pressed="true">收起文档</button>
+      <button type="button" id="toggle-living-docs" class="dir-toggle-btn" aria-pressed="true" aria-label="收起文档" title="收起文档">
+        <svg viewBox="0 0 16 16" fill="none" width="15" height="15" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.35"/>
+          <path d="M9.8 2.5v11" stroke="currentColor" stroke-width="1.35"/>
+        </svg>
+      </button>
     </div>
 
     <div class="release-controls" id="release-controls" hidden>
@@ -65,17 +70,18 @@
     <section class="panel living-stage" aria-label="1211 动态原型舞台">
       <header class="panel-bar living-stage-bar">
         <div class="living-scene-picker">
-          <span class="scene-picker-label">当前画面</span>
           <select id="living-screen-select" class="scene-select" aria-label="切换场景"></select>
         </div>
         <div class="panel-actions">
           <div class="stage-zoom-group" role="group" aria-label="原型缩放">
             <button type="button" id="stage-zoom-out" title="缩小">−</button>
-            <span id="stage-scale-label" class="scale-label">100%</span>
+            <button type="button" id="stage-zoom-fit" class="scale-btn" title="点击恢复自适应"><span id="stage-scale-label" class="scale-label">100%</span></button>
             <button type="button" id="stage-zoom-in" title="放大">+</button>
-            <button type="button" id="stage-zoom-fit" title="恢复自适应">适应</button>
           </div>
-          <button type="button" id="living-zoom-lightbox" class="light-btn">1211 设计图</button>
+          <button type="button" id="living-zoom-lightbox" class="light-btn" title="查看 1211 设计原稿">
+            <svg viewBox="0 0 16 16" fill="none" width="13" height="13" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6" stroke="currentColor" stroke-width="1.35"/><circle cx="5.7" cy="6.5" r="1" fill="currentColor"/><path d="M3.2 11.2l3-3 2.2 2 1.8-1.8 2.6 2.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>设计图</span>
+          </button>
         </div>
       </header>
       <div class="stage-dot-canvas" id="living-stage-canvas">
@@ -98,6 +104,27 @@
         <header class="panel-bar living-side-bar">
           <h2 id="solution-heading">1211 版本 · PRD</h2>
         </header>
+        <div id="living-page-meta" class="living-page-meta">
+          <div class="living-meta-actions">
+            <button type="button" id="living-copy-page" class="living-copy-btn">复制当前页给 AI</button>
+          </div>
+          <div class="living-meta-info">
+            <div class="living-page-row">
+              <span class="living-meta-label">当前页面</span>
+              <strong id="living-page-name">—</strong>
+              <span id="living-page-change-chip" class="chip chip-next" hidden>改动</span>
+            </div>
+            <div id="living-page-stats" class="living-page-stats">
+              <span>舞台批注 <b id="living-stat-stage">0</b></span>
+              <span>本页其他 <b id="living-stat-other">0</b></span>
+              <span id="living-stat-change-wrap" class="meta-stat-change" hidden>本页改动 <b id="living-stat-change">0</b></span>
+            </div>
+            <details id="living-version-changes" class="living-changes-details">
+              <summary>本版改动 <span id="living-changes-count">0</span></summary>
+              <div id="living-changes-list" class="living-changes-list"></div>
+            </details>
+          </div>
+        </div>
         <div id="living-logic-body" class="living-scroll living-logic-body"></div>
       </div>
     </aside>

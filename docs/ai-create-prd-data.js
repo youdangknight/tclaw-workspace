@@ -78,10 +78,6 @@ window.AI_CREATE_LIVING_PRD = {
         desc: "轻量动态氛围、IP 循环动效与快速出片",
         sitStatus: "通过 · 已开通"
       }
-    ],
-    excluded: [
-      { name: "即梦 4.0", modality: "文生图", reason: "MaaS 平台未接入，1211 版本暂不开放" },
-      { name: "可灵 3.0 Omni", modality: "文生视频", reason: "SIT 测试与调用权限待确认，暂不进 1211 下拉" }
     ]
   },
   cases: [
@@ -448,7 +444,7 @@ window.AI_CREATE_LIVING_PRD = {
       image: "assets/ai-create/designs/01-home.png",
       summary: "默认进入图像生成模式：上方固定标题与创作输入框，下方直接衔接 9 条真实图片案例瀑布流（不设分类筛选条）。",
       pins: [
-        { id: "ai-top-tabs", n: 1, title: "顶部工作台页签切换", ver: "1211", body: "与行动工作台、智能流程工作台平级切换；左侧「实业 AI 工作台」宿主菜单与历史对话保持不变。" },
+        { id: "ai-top-tabs", n: 1, title: "顶部工作台页签切换", ver: "1211", body: "与行动工作台、智能流程工作台平级切换；左侧一级菜单「流程工作台」与「历史任务」保持线上宿主结构一致。" },
         { id: "ai-hero-title", n: 2, title: "固定欢迎标题与装饰视觉", ver: "1211", body: "居中展示主标题「你的 AI设计师 ✨」、副标题「今天有什么可以帮你？」及右侧漂浮创意媒体图标组。" },
         { id: "ai-img-upload", n: 3, title: "参考图上传入口", ver: "1211", body: "空态在输入框左侧展示 56×56 上传槽；传入图片或「做同款」带入原图后转为上下两段排布并保留末尾追加位（上限 4 张）。" },
         { id: "ai-mode-switch", n: 4, title: "图像 / 视频互斥切换", ver: "1211", body: "默认选中「图像」。切换时保留已写提示词，参数重置为目标模式默认值，且下方案例瀑布流同步切换为对应媒体类型。" },
@@ -571,6 +567,14 @@ window.AI_CREATE_LIVING_PRD = {
       "不设分立对话框：进入对话后页面底部统一使用 TCLaw 默认通用对话框（不再保留图像/视频专属模式切换条与参数面板），后续多轮改图/续写均通过自然语言对话推进。",
       "返回入口：对话顶部提供返回入口可回到 AI创作工作台首页重新发起新创作任务。"
     ],
+    dispatchPayloadTemplate: `mode: {image | video}
+model: {下拉名称} ({MaaS 部署 ID})
+ratio: {1:1 | 16:9 | 9:16 | ...}
+quality: {图像: 高清2K / 超清4K + W×H px | 视频: 480p / 720p / 1080p}
+duration: {仅视频: 4s–12s}
+attachments: {图像: 原图数组[0..4] | 视频: { firstFrame, lastFrame }}
+prompt: {用户编辑或做同款回填的完整提示词}
+handoff: 触发 TCLaw 生图/生视频能力并进入默认通用对话框（不保留创作参数栏）`,
     acceptanceTable: [
       { area: "模式与瀑布流联动", rule: "进入默认图像模式展示 9 条图片案例（无分类筛选栏）；切换视频模式立即展示 6 条视频案例（3 条 TCL 首尾帧 + 3 条场景短视频），支持悬停静音播放。" },
       { area: "双模式输入与参数", rule: "验证 324px 限高滚动、多图上传上限 4 张、首尾帧互换「⇄」、8 种图像比例+2K/4K+W/H 锁定、视频 480p–1080p+6 种比例+4–12s 滑杆；模型下拉仅含 SIT 确认的 6 图 + 2 视频模型。" },
