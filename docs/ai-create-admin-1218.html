@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TCLaw · AI 创作配置台 · 1218</title>
+  <link rel="stylesheet" href="ai-create-admin-1218.css?v=2">
+  <script src="ai-create-prd-data.js?v=20261212r" defer></script>
+  <script src="ai-create-admin-1218.js?v=2" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="identity">
+      <span class="mark" aria-hidden="true">T</span>
+      <strong>TCLaw</strong>
+      <span class="identity-title">AI 创作配置台</span>
+    </div>
+    <button type="button" id="open-preview">前台预览 <span aria-hidden="true">↗</span></button>
+  </header>
+  <div class="workspace">
+    <nav class="sidebar" aria-label="配置台导航">
+      <button type="button" data-page="models" aria-current="page">模型管理</button>
+      <button type="button" data-page="cases">案例管理</button>
+    </nav>
+    <main>
+      <header class="heading">
+        <h1 id="page-title">模型管理</h1>
+        <button type="button" id="add-record" class="primary">＋ 新增模型</button>
+      </header>
+      <section class="panel" aria-labelledby="page-title">
+        <div class="toolbar">
+          <div id="filters" class="segments" role="group" aria-label="媒体类型">
+            <button type="button" data-type="all" aria-pressed="true">全部</button>
+            <button type="button" data-type="image" aria-pressed="false">图像</button>
+            <button type="button" data-type="video" aria-pressed="false">视频</button>
+          </div>
+          <label class="search">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" id="search" aria-label="搜索模型名称" placeholder="搜索模型名称">
+          </label>
+        </div>
+        <p id="sort-help" class="sr-only">拖动优先级手柄调整同类案例的顺序。也可以聚焦手柄，按方向键调整。</p>
+        <div id="record-list" class="table-scroll"></div>
+        <p id="record-count" class="sr-only" aria-live="polite"></p>
+      </section>
+      <p id="page-message" role="status" class="page-message"></p>
+    </main>
+  </div>
+  <dialog id="editor" class="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <header class="dialog-header">
+        <h2 id="editor-title"></h2>
+        <button type="button" data-close="editor" class="icon" aria-label="关闭编辑">×</button>
+      </header>
+      <div id="editor-fields" class="dialog-body"></div>
+      <footer class="dialog-footer">
+        <p id="editor-error" class="error" role="alert"></p>
+        <button type="button" data-close="editor">取消</button>
+        <button type="submit" class="primary">保存配置</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="preview" class="preview" aria-labelledby="preview-title">
+    <header class="dialog-header">
+      <h2 id="preview-title">前台预览</h2>
+      <button type="button" data-close="preview" class="icon" aria-label="关闭预览">×</button>
+    </header>
+    <div class="dialog-body">
+      <section class="composer" aria-label="创作对话框">
+        <div id="composer-assets" class="composer-assets" hidden></div>
+        <textarea id="composer-prompt" rows="3" aria-label="创作提示词" placeholder="输入提示词，开始你的创作"></textarea>
+        <div class="composer-toolbar">
+          <div id="preview-modes" class="segments" role="group" aria-label="创作模式">
+            <button type="button" data-type="image" aria-pressed="true">图像</button>
+            <button type="button" data-type="video" aria-pressed="false">视频</button>
+          </div>
+          <label>模型 <select id="preview-model"></select></label>
+          <label>比例 <select id="preview-ratio"></select></label>
+          <span id="preview-custom" class="paired" hidden>
+            <label>宽 <input id="preview-width" type="number" min="1" value="2048"></label>
+            <label>高 <input id="preview-height" type="number" min="1" value="2048"></label>
+          </span>
+          <label>分辨率 <select id="preview-resolution"></select></label>
+          <label id="preview-duration-field" hidden>时长（秒）<input id="preview-duration" type="number" step="1"></label>
+        </div>
+      </section>
+      <h3>创作案例</h3>
+      <div id="preview-cases" class="gallery"></div>
+      <p id="preview-message" role="status" class="sr-only"></p>
+    </div>
+  </dialog>
+</body>
+</html>

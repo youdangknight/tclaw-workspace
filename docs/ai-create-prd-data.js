@@ -4,8 +4,18 @@ window.AI_CREATE_LIVING_PRD = {
     summary: "用一句话提示词配合参数与参考图生成图像或视频，从瀑布流真实案例一键「做同款」（完整带入提示词、参数及原图/首尾帧），点击发送后直接调用 TCLaw 能力进入标准默认对话流。"
   },
   versions: [
-    { id: "1211", label: "1211 版本" }
+    { id: "1211", label: "1211 版本" },
+    { id: "1218", label: "1218 版本" }
   ],
+  v1218Solution: {
+    modelManagement: "分别配置图像和视频对话框的模型、比例、分辨率和默认值。视频可配置时长。",
+    caseManagement: "沿用现有案例，可编辑、上下架。拖动左侧优先级，调整同类案例在前台的展示顺序。",
+    modelStatus: "前台原型先展示为图像模型候选，接入类型与支持参数确认后启用。",
+    models: [
+      { id: "nano-banana-3", name: "Nano Banana 3", type: "image" },
+      { id: "gemini-4-neon", name: "Gemini 4 Neon", type: "image" }
+    ]
+  },
   models: {
     image: [
       {

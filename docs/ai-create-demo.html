@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TCLaw AI创作工作台 · 1211 动态原型</title>
-  <script src="ai-create-prd-data.js"></script>
+  <script src="ai-create-prd-data.js?v=20261212r"></script>
   <style>
     :root {
       --ink: #18181b;
@@ -704,6 +704,7 @@
     .model-opt-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .model-check { color: var(--blue); font-weight: 700; opacity: 0; }
     .model-opt.is-active .model-check { opacity: 1; }
+    .model-opt.is-upcoming .model-opt-desc { color: #805418; }
 
     /* 时长滑杆浮层 */
     .dur-row {
@@ -1493,6 +1494,7 @@
   <script>
     const PRD_DATA = window.AI_CREATE_LIVING_PRD;
     const ALL_CASES = PRD_DATA.cases;
+    const NEXT_IMAGE_MODELS = PRD_DATA.v1218Solution.models.filter(model => model.type === "image");
     const IMAGE_CASES = ALL_CASES.filter(c => c.mediaType === "图片");
     const VIDEO_CASES = ALL_CASES.filter(c => c.mediaType === "视频");
 
@@ -1554,6 +1556,7 @@
     const parentOrigin = location.protocol === "file:" ? "*" : location.origin;
 
     const state = {
+      version: "1211",
       screenId: "home-image", // home-image | home-video | image-params | video-params | case-detail | chat-handoff
       mode: "image",          // image | video
       prompt: "",
@@ -1738,11 +1741,12 @@
       }
 
       if (!$("pop-img-model").hidden) {
-        $("img-model-list").innerHTML = PRD_DATA.models.image.map(m => `
-          <button type="button" class="model-opt ${state.imgModel === m.name ? "is-active" : ""}" data-pick-img-model="${esc(m.name)}">
+        const nextModels = state.version === "1218" ? NEXT_IMAGE_MODELS : [];
+        $("img-model-list").innerHTML = [...nextModels, ...PRD_DATA.models.image].map(m => `
+          <button type="button" class="model-opt ${state.imgModel === m.name ? "is-active" : ""} ${m.desc ? "" : "is-upcoming"}" data-pick-img-model="${esc(m.name)}">
             <div class="model-opt-info">
               <div class="model-opt-name">${esc(m.name)}</div>
-              <div class="model-opt-desc">${esc(m.desc)}</div>
+              <div class="model-opt-desc">${esc(m.desc || "待接入")}</div>
             </div>
             <span class="model-check">✓</span>
           </button>
@@ -1990,6 +1994,10 @@
       const txt = state.prompt.trim();
       if (!txt) return;
       const isVid = state.mode === "video";
+      if (!isVid && NEXT_IMAGE_MODELS.some(model => model.name === state.imgModel)) {
+        showToast("该模型待接入，可先预览选择效果。");
+        return;
+      }
       const params = isVid
         ? [state.vidModel, state.vidRatio, state.vidRes, state.vidDuration + "s"]
         : [state.imgModel, state.imgRatio, state.imgClarity];
@@ -2373,7 +2381,7 @@
         if (!state.prompt) {
           state.prompt = "夏日明亮的现代客厅场景，一台白色家用立式循环扇稳稳立于画面中心偏前位置，圆形网罩内扇叶缓缓转动，带出数道淡蓝色半透明风轨向两侧舒展，整体色调清新偏冷，预留上下安全区。";
         }
-        state.openPopovers.add("img-ratio");
+        if (state.version !== "1218") state.openPopovers.add("img-ratio");
         state.openPopovers.add("img-model");
       } else if (sid === "video-params") {
         state.mode = "video";
@@ -2403,6 +2411,14 @@
       } else if (d.type === "demo:measure") {
         scheduleReportAnchors(true);
       } else if (d.type === "demo:version") {
+        if (state.version !== d.version) {
+          state.version = d.version;
+          if (state.version !== "1218" && NEXT_IMAGE_MODELS.some(model => model.name === state.imgModel)) {
+            state.imgModel = PRD_DATA.models.image.find(model => model.isDefault).name;
+          }
+          renderComposer();
+          renderPopovers();
+        }
         scheduleReportAnchors(true);
       } else if (d.type === "demo:scene") {
         applyScene(d.screenId || "home-image");

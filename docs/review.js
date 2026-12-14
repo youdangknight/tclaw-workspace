@@ -955,6 +955,31 @@ function renderLivingScreenTabs() {
   livingScreenSelect.value = activeScreen.id;
 }
 
+function renderAiCreate1218Html() {
+  const s = livingPrd.v1218Solution;
+  return `
+    <section class="sol-block">
+      <div class="sol-head"><h3>后管配置</h3></div>
+      <ul class="ordered-points ai-iteration-points">
+        <li><strong>模型管理</strong> · ${esc(s.modelManagement)}</li>
+        <li><strong>案例管理</strong> · ${esc(s.caseManagement)}</li>
+      </ul>
+      <div class="ai-iteration-links">
+        <a class="jump-link-btn" href="ai-create-admin-1218.html" target="_blank" rel="noopener">模型管理原型 ↗</a>
+        <a class="jump-link-btn" href="ai-create-admin-1218.html#cases" target="_blank" rel="noopener">案例管理原型 ↗</a>
+      </div>
+    </section>
+    <section class="sol-block">
+      <div class="sol-head"><h3>新增模型</h3></div>
+      <ul class="ai-iteration-models">
+        ${s.models.map(model => `<li>${esc(model.name)}</li>`).join("")}
+      </ul>
+      <p class="sol-lead">${esc(s.modelStatus)}</p>
+      <button type="button" class="jump-link-btn" data-jump-screen="image-params">查看模型下拉</button>
+    </section>
+  `;
+}
+
 function renderAiCreateSolutionHtml() {
   const s = livingPrd.v1211Solution;
   const models = livingPrd.models;
@@ -1086,10 +1111,11 @@ function renderSidebarContent() {
 
   const isAiCreate = activeLivingWsId === "ai-create";
   const isV1218 = !isAiCreate && livingState.ver === "1218-v0.1";
-  solutionHeading.textContent = isV1218 ? "1218（V0.1）· PRD" : "1211 版本 · PRD";
+  const isAi1218 = isAiCreate && livingState.ver === "1218";
+  solutionHeading.textContent = isV1218 ? "1218（V0.1）· PRD" : isAi1218 ? "1218 版本 · PRD" : "1211 版本 · PRD";
 
   if (isAiCreate) {
-    livingLogicBody.innerHTML = renderAiCreateSolutionHtml();
+    livingLogicBody.innerHTML = isAi1218 ? renderAiCreate1218Html() : renderAiCreateSolutionHtml();
   } else if (isV1218) {
     const d = livingPrd.v1218Solution;
     livingLogicBody.innerHTML = `
@@ -1934,9 +1960,7 @@ function applyRoute() {
     }
     if (route.mode === "prototype" || route.mode === "solution" || route.mode === "logic") updateLivingAnnotationMode(false);
     else if (route.mode === "annotate") updateLivingAnnotationMode(true);
-    if (route.ver && livingPrd.versions.some(v => v.id === route.ver)) {
-      livingState.ver = route.ver;
-    }
+    livingState.ver = livingPrd.versions.some(v => v.id === route.ver) ? route.ver : cfg.defaultVer;
 
     if (livingDemoFrame.getAttribute("src") !== cfg.frameSrc) {
       livingDemoReady = false;
