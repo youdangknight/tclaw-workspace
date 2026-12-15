@@ -142,6 +142,15 @@ a:hover { text-decoration: underline; }
 .workspace-menu > summary { list-style: none; cursor: pointer; border-radius: 6px; padding: 4px 7px; }
 .workspace-menu > summary::-webkit-details-marker { display: none; }
 .workspace-menu > summary:hover, .workspace-menu[open] > summary { background: #f1f5f9; }
+.crumb-caret {
+  color: var(--muted);
+  flex: none;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+.workspace-menu[open] .crumb-caret {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
 .workspace-menu-list {
   position: absolute;
   top: calc(100% + 12px);
@@ -376,6 +385,22 @@ a:hover { text-decoration: underline; }
 
 .living-controls, .release-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .release-controls label { color: var(--muted); font-size: 12.5px; }
+
+.ver-select {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid #dfe3ea;
+  background: #f8fafc;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ver-select:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
 
 .ver-switch {
   display: inline-flex;

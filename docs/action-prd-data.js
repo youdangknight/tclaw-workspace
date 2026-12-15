@@ -84,11 +84,12 @@ window.ACTION_LIVING_PRD = {
     ]
   },
   v1218Solution: {
-    tagline: "1218 版本（V0.1）聚焦三项确定迭代能力：1）正式接入会议纪要行动项；2）全页「已归档」（支持超 7 天自动归档 + 卡片手动「归档」+ 列表单条「恢复」）；3）对话自然语言调用原生 Tool 一键创建待办。",
+    tagline: "1218 版本（V0.1）聚焦四项确定迭代能力：1）正式接入会议纪要行动项；2）全页「已归档」（支持超 7 天自动归档 + 卡片手动「归档」+ 列表分页与单条「恢复」）；3）对话自然语言调用原生 Tool 一键创建待办；4）OA/邮件跨源去重、邮件四池分流与 OA/日程/系统邮件自动销项。",
     deltaTable: [
       { dim: "1. 会议纪要接入", v1211: "前端来源下拉预留占位，后台尚未提取行动项", v1218: "正式接入 TCLaw 会议纪要：仅指派本人为负责人的行动项自动入列并支持修订更新" },
-      { dim: "2. 任务归档与恢复", v1211: "所有历史任务均留在主列表", v1218: "全页新增「已归档」入口与卡片底部「归档」按钮（侧栏不加）：支持超 7 天自动归档 + 手动归档，弹窗支持单条点击「恢复」回主列表" },
-      { dim: "3. 对话一键建待办", v1211: "仅支持「工作台 → 对话」带入及弹窗手动添加", v1218: "对话支持自然语言（提醒我/我要做/帮我记）直接调用 create_todo Tool 建单并返回查看/撤销卡" }
+      { dim: "2. 任务归档与恢复", v1211: "所有历史任务均留在主列表", v1218: "全页新增「已归档」入口与卡片底部「归档」按钮（侧栏不加）：支持超 7 天自动归档 + 手动归档，弹窗展示分页列表并支持单条点击「恢复」回主列表" },
+      { dim: "3. 对话一键建待办", v1211: "仅支持「工作台 → 对话」带入及弹窗手动添加", v1218: "对话支持自然语言（提醒我/我要做/帮我记）直接调用 create_todo Tool 建单并返回查看/撤销卡" },
+      { dim: "4. 跨源去重与自动销项", v1211: "仅基础单号匹配与对话/回执闭环；历史镜像邮件易重复或复活已办单", v1218: "邮件四池分流（OA 镜像只挂证据不独立建卡）+ 7 类系统归一化去重键 + OA/纯参会日程/系统邮件刷新自动置为「已解决」" }
     ],
     meetingRules: [
       "来源归类：会议纪要行动项归入「系统来源」，在全页与侧栏的「会议纪要」来源筛选项下可见，沿用统一卡片与严格二态。",
@@ -115,11 +116,121 @@ window.ACTION_LIVING_PRD = {
       ],
       dedupAndReceipt: "写入前匹配近 7 天未归档任务，高度重合时优先提示关联已有任务而不重复建单；成功创建后返回回执卡（含标题、截止、来源=手动添加及「查看」「撤销」按钮），点「撤销」立即移除该待办并同步扣减工作台计数。"
     },
+    dedupAndAutoClose: {
+      summary: "基于 5 位真实用户（15 条 OA 待办 + 6 条 T信待办 + 1,060 封近 7 天邮件）实测梳理：优先通过「邮件四池前置分流 + 唯一业务键归一化」解决 85%+ 跨源重合与历史邮件复活问题，仅对无单号长尾系统复用建单模型判重；刷新时存量状态巡检 100% 走纯规则闭环。",
+      mailPools: [
+        {
+          pool: "池 1 · OA 镜像推送池（只挂证据，不独立建卡）",
+          senders: "tmtoa@tcl.com（请审批）、donotreply.oa@tcl.com、backlog@tcl.com、tpros@tcl.com、it.help@tcl.com（待办/SLA/未处理）",
+          rule: "以 oa_backlog 为唯一真相源：命中当前未完成 OA 待办则挂入「相关来源」；未命中说明已在 OA 审批完或撤单，直接跳过不独立建新卡（若工作台已有同单号存量未解决卡则直接置为「已解决」）。"
+        },
+        {
+          pool: "池 2 · 独立审批系统池（未入 OA）",
+          senders: "fssc.system@tcl.com、ky.dbadmin@tcl.com、tlearning@online.tcl.com、dtc-paas@tcl.com（仅限含「申请待审批」标题）",
+          rule: "按各自专属单据键精确去重建卡；收到明确完结邮件（如 FSSC「已经审批结束」、ITSM「变更成功后关闭」）时按同单号自动更新对应存量卡片为「已解决」。"
+        },
+        {
+          pool: "池 3 · 高频噪声与日程镜像池（前置拦截）",
+          senders: "dtc-paas（告警）、tclaw（异常告警）、itsm-occ（故障公告）、maas / tclmailer / tclglobalrun、tmtoa（请查阅/会议即将开始）、teamwork（日程邀请）",
+          rule: "进入模型前直接拦截，不调模型、不建卡（可立省 60%+ 邮件 Token）；其中 tmtoa「您提交/参与过的流程已被审批通过」仅用于触发对应本人申请单自动销项。"
+        },
+        {
+          pool: "池 4 · 无单号系统与人工邮件池（模型兜底）",
+          senders: "t_hr@tcl.com（CTS 绩效）、hrdc@online.tcl.com（调研）、tlearning 无单号审批及同事往来邮件",
+          rule: "先按发件域 + 近 7 天时间窗召回 Top 3~5 条未解决系统/邮件候选，再复用既有建单模型同步输出 merge / create / ignore，几乎零额外模型成本。"
+        }
+      ],
+      systemKeyTable: [
+        {
+          system: "OA 蓝凌流程",
+          channels: "oa_backlog(OA) + tchat_backlog + tmtoa / donotreply.oa",
+          truth: "OA",
+          keyRule: "节点级 fdTaskInstanceId + 单据级 fdId / modelId",
+          pitfall: "修正 TchatBacklogConnector 把北京时间误当 UTC 导致的 8 小时漂移（改读 createDate 或补 +08:00）；「请查阅」和「会议即将开始」归知会/跳过。",
+          mode: "纯规则"
+        },
+        {
+          system: "TCLaw 轻应用",
+          channels: "oa_backlog(TCLaw) + backlog@tcl.com",
+          truth: "OA",
+          keyRule: "节点级 instanceId / modelId + 单据号 LAP-YYYYMMDD-NNNN",
+          pitfall: "backlog@tcl.com 实测比 OA 晚约 1 秒到达，仅作镜像证据挂载。",
+          mode: "纯规则"
+        },
+        {
+          system: "TPROS 制度审批",
+          channels: "oa_backlog(TPROS) + tchat_backlog + backlog@tcl.com + tpros@tcl.com",
+          truth: "OA",
+          keyRule: "统一归一化为 tpros:{id}（提取 EPROS_(\\d+)、/tasks/(\\d+)/、taskId=(\\d+)）",
+          pitfall: "补齐原先漏配的 taskId= 与 /tasks/ 提取：1 条 OA + 1 条 T信 + 提交/催办邮件合并为 1 张卡。",
+          mode: "纯规则"
+        },
+        {
+          system: "ITSM 工单",
+          channels: "oa_backlog(ITS) + tchat_backlog + it.help@tcl.com",
+          truth: "OA",
+          keyRule: "统一归一化为 itsm:{id}（id=、ticketId=、/ticket/）及 (SINC|SCRQ)\\d+",
+          pitfall: "待办通知、SLA 预警/超时、未处理汇总统一按工单号归并；「变更成功后关闭 / 变更关闭通过」直接触发销项。",
+          mode: "纯规则"
+        },
+        {
+          system: "FSSC 财务共享",
+          channels: "fssc.system@tcl.com（暂未进 oa_backlog）",
+          truth: "邮件",
+          keyRule: "节点级 fssc_task:{taskId} + 单据级 fssc_form:{ccformid} + 正文单号 [A-Z]\\d{9}[A-Z0-9]{2,4}",
+          pitfall: "严禁使用 URL 中的 billId（billId 为报销模板类型 ID，多张不同报销单相同，会误并）；「借款已到期」按单号去重；正文含「已经审批结束」触发销项。",
+          mode: "纯规则"
+        },
+        {
+          system: "DBPlus 数据库工单",
+          channels: "ky.dbadmin@tcl.com",
+          truth: "邮件",
+          keyRule: "单据级 dbplus:{id}（提取主题 #(\\d+) 或链接 /workflow/(\\d+)）",
+          pitfall: "同一工单的申请、流转提醒均按 dbplus 工单号合并。",
+          mode: "纯规则"
+        },
+        {
+          system: "CTS 绩效 / 调研 / TLearning / 人工邮件",
+          channels: "oa_backlog(CTS/SURVEY) + t_hr / hrdc / tlearning / 同事邮件",
+          truth: "混合",
+          keyRule: "URL 均为系统首页（pfms.tcl.com 等），无唯一业务号；抽取系统域 + 被考核人/主题实体",
+          pitfall: "严禁按首页 URL 合并；先按域与近 7 天召回 Top 5 候选，再交建单模型在已有调用中一并判定归并。",
+          mode: "规则召回 + 模型终裁"
+        }
+      ],
+      autoCloseTable: [
+        {
+          category: "OA 类（已审批）",
+          mode: "100% 纯规则",
+          rule: "下次刷新或「重新汇总」时，基于 OA 接口全量拉取成功后的差集或单点状态终态查询，将已办/已审批/已撤单任务自动置为「已解决」；本人为审批人时节点已办即关闭，本人为申请人时以审批终态为准；单渠道拉取失败时严禁自动关闭存量任务。"
+        },
+        {
+          category: "日程类（已结束会议）",
+          mode: "建卡模型打标（1 次）+ 刷新纯规则",
+          rule: "仅在首次建卡时由模型顺带输出 auto_close_on_event_end 标签（纯参会/赴约为 true，含「会后同步纪要」等交付动作则为 false）；后续每次刷新 100% 走纯规则判断「标签为 true 且（当前时间 > 场次结束时间 或 日程已取消）」即自动置为「已解决」；改期刷新时间并保持未解决。"
+        },
+        {
+          category: "邮件系统推送（已审批）",
+          mode: "关联 OA 走纯规则；独立系统走规则粗筛 + 模型判态",
+          rule: "已合并到 OA 卡片的镜像邮件随 OA 状态纯规则同步销项；未入 OA 的独立系统（如 FSSC/DBPlus/TLearning）先由规则按同单号/线程关联新回执邮件，再由轻量模型结合原任务目标判定终态，避开「上一节点已审批，请您继续审批」等关键词误伤。"
+        }
+      ],
+      guardRails: [
+        "绕过「空轮次跳过模型」短路：自动刷新（每小时）与手动「重新汇总」时，即使本轮无新邮件/新消息，存量 OA 状态巡检与纯参会日程过期判定（均为纯规则，0 Token）仍无条件执行。",
+        "保留「重开不二次关闭」约束：用户手动重开已解决卡片时记录已消费状态版本/时间戳，下次刷新不可再用同一条旧已审批/已结束记录再次自动关闭。",
+        "硬冲突禁止误并（优先级高于模型）：双侧均解析出明确单号但单号不同，或申请人/周期明显不同时，代码层直接拦截合并请求。",
+        "自动闭环可解释留痕：由系统自动置为「已解决」时写入结果说明（如「OA 已审批」「会议已结束」「系统回执已办结」），并同步全页、侧栏与已解决计数。"
+      ]
+    },
     regressionTable: [
       { scene: "会议纪要修订：行动项负责人从 A 改为王敏，或从王敏改走", expected: "前者自动为王敏生成系统来源任务；后者自动关闭或移出王敏的待办列表。" },
       { scene: "全页卡片点击「归档」，随后在「已归档」分页浏览并点击单条「恢复」", expected: "点击卡片「归档」立即移入「已归档」并扣减主/侧栏计数；「已归档」支持分页切换且点击「恢复」立即移回主列表（当前页最后一条恢复后自动回退上一页），计数同步恢复。" },
       { scene: "对话发送「提醒我周五17点提交评审材料」，随后点击回执卡「撤销」", expected: "调用 create_todo 成功写入「手动添加」，计数 +1；点击「撤销」立即移除并提示已撤销，计数恢复。" },
-      { scene: "对话发送「周报一般怎么写？」（咨询提问）", expected: "不触发 create_todo，不产生误建待办。" }
+      { scene: "对话发送「周报一般怎么写？」（咨询提问）", expected: "不触发 create_todo，不产生误建待办。" },
+      { scene: "TPROS 跨源去重：1 条 OA 待办 + 1 条 T信待办 + backlog 通知 + 2 封 tpros（提交+催办）同时到达", expected: "统一归一化为 tpros:{id}，工作台合并为 1 张卡片并在「相关来源」完整保留跨渠道原文。" },
+      { scene: "FSSC 防误并：两张同 billId、不同 ccformid/taskId 的报销单邮件先后到达，随后其中一单收到「已经审批结束」邮件", expected: "建为 2 张独立卡片不误并；收到结束回执后仅对应单号的卡片自动更新为「已解决」。" },
+      { scene: "OA 镜像池与刷新自动销项：近 7 天历史 tmtoa/backlog 已审批邮件进入，及当前未解决 OA 待办完成审批后触发刷新", expected: "历史已审批镜像邮件不复活为未解决待办；当前 OA 审批完成后下次刷新（含空轮次）自动置为「已解决」，若单渠道异常则不误关。" },
+      { scene: "日程过期闭环与手动重开保护：纯参会日程过结束时间 vs「会后同步纪要」过结束时间；自动关闭后用户手动重开", expected: "纯参会日程下次刷新自动置为「已解决」，会后跟进类保持「未解决」；用户手动重开后下次刷新不再被旧状态二次关闭。" }
     ]
   },
   screens: [

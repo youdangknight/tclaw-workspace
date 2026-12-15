@@ -1,18 +1,23 @@
 "use strict";
 
 const workspaces = window.PRD_WORKSPACES;
+function latestLivingVer(prd) {
+  const vers = prd?.versions;
+  return Array.isArray(vers) && vers.length ? vers[vers.length - 1].id : "1211";
+}
+
 const LIVING_CONFIGS = {
   action: {
     data: window.ACTION_LIVING_PRD,
     frameSrc: "action-1211-demo.html",
-    defaultVer: "1211",
+    defaultVer: latestLivingVer(window.ACTION_LIVING_PRD),
     group: "工作台",
     titlePrefix: "行动工作台 PRD",
   },
   "ai-create": {
     data: window.AI_CREATE_LIVING_PRD,
     frameSrc: "ai-create-demo.html",
-    defaultVer: "1211",
+    defaultVer: latestLivingVer(window.AI_CREATE_LIVING_PRD),
     group: "工作台",
     titlePrefix: "AI创作工作台 PRD",
   },
@@ -30,7 +35,7 @@ const workspaceNav = document.querySelector("#workspace-nav");
 const workspaceMenu = document.querySelector("#workspace-menu");
 const livingControls = document.querySelector("#living-controls");
 const releaseControls = document.querySelector("#release-controls");
-const verSwitch = document.querySelector("#ver-switch");
+const verSelect = document.querySelector("#ver-select");
 const toggleLivingDocsBtn = document.querySelector("#toggle-living-docs");
 
 const modePrototypeBtn = document.querySelector("#mode-prototype");
@@ -125,7 +130,7 @@ let lastComputedScale = 1;
 let livingState = {
   screenId: livingPrd?.screens?.[0]?.id || "workbench-full",
   annotate: true,
-  ver: "1211",
+  ver: latestLivingVer(livingPrd),
   selectedPinId: "",
   hoverPinId: "",
   docsOpen: true,
@@ -177,7 +182,7 @@ function livingHash() {
     params.set("screen", livingState.screenId);
   }
   if (!livingState.annotate) params.set("mode", "prototype");
-  const defVer = LIVING_CONFIGS[activeLivingWsId]?.defaultVer || "1211";
+  const defVer = latestLivingVer(livingPrd);
   if (livingState.ver !== defVer) params.set("ver", livingState.ver);
   return params.toString();
 }
@@ -460,6 +465,39 @@ function svgV1218CreateToolFlow() {
   `;
 }
 
+function svgV1218DedupAutoCloseFlow() {
+  return `
+    <div class="svg-flow-card">
+      <div class="svg-flow-title">流程图 3 · 邮件四池分流、跨系统去重与权威状态自动销项</div>
+      <svg viewBox="0 0 640 124" aria-label="跨源去重与自动销项流程图">
+        <defs>
+          <marker id="arrDd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L8 5 L0 9 z" fill="#2563eb"/>
+          </marker>
+        </defs>
+        <rect x="8" y="20" width="194" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="105" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 邮件四池前置分流</text>
+        <text x="105" y="56" text-anchor="middle" font-size="10" fill="#475569">拦噪声 · 识别 OA 镜像池</text>
+        <text x="105" y="70" text-anchor="middle" font-size="9.5" fill="#64748b">OA 镜像不独立建新卡</text>
+        <line x1="202" y1="49" x2="224" y2="49" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrDd)"/>
+
+        <rect x="226" y="20" width="194" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="323" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">2. 规则去重 + 模型兜底</text>
+        <text x="323" y="56" text-anchor="middle" font-size="10" fill="#2563eb">7 类唯一业务键（禁 billId）</text>
+        <text x="323" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">无单号长尾在 Top 5 候选终裁</text>
+        <line x1="420" y1="49" x2="442" y2="49" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrDd)"/>
+
+        <rect x="444" y="20" width="188" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="538" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">3. 刷新纯规则存量巡检</text>
+        <text x="538" y="56" text-anchor="middle" font-size="10" fill="#047857">OA 已审批 · 纯参会过期</text>
+        <text x="538" y="70" text-anchor="middle" font-size="9.5" fill="#047857">回执终态 · 绕过空轮次短路</text>
+
+        <text x="8" y="106" font-size="10.5" fill="#64748b">* 硬冲突（单号/周期不同）直接禁止合并；用户手动重开后记录已消费状态，不再二次自动关闭。</text>
+      </svg>
+    </div>
+  `;
+}
+
 // =========================================================================
 // pmprd 同款外部标注防重叠排布 + 贝塞尔虚线引线渲染
 // =========================================================================
@@ -607,23 +645,16 @@ function svgAiChatHandoff() {
 }
 
 function initVersionFilter() {
-  if (!livingPrd || !verSwitch) return;
-  verSwitch.replaceChildren();
-  if (livingPrd.versions.length <= 1) {
-    const tag = document.createElement("span");
-    tag.className = "ver-static-tag";
-    tag.textContent = livingPrd.versions[0]?.label || "1211 版本";
-    verSwitch.append(tag);
-    return;
+  if (!livingPrd || !verSelect) return;
+  verSelect.replaceChildren();
+  const versionsDesc = [...(livingPrd.versions || [])].reverse();
+  for (const item of versionsDesc) {
+    const opt = document.createElement("option");
+    opt.value = item.id;
+    opt.textContent = item.id === "1218-v0.1" ? "1218 V0.1" : (item.label || item.id);
+    verSelect.append(opt);
   }
-  for (const item of livingPrd.versions) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.verId = item.id;
-    btn.textContent = item.id === "1218-v0.1" ? "1218 V0.1" : item.id;
-    btn.setAttribute("aria-pressed", String(item.id === livingState.ver));
-    verSwitch.append(btn);
-  }
+  verSelect.value = livingState.ver;
 }
 
 function postToDemo(payload) {
@@ -1154,7 +1185,7 @@ function renderSidebarContent() {
       </section>
 
       <section class="sol-block" id="sec-archive">
-        <div class="sol-head"><h3>三、特性 2 · 全页「已归档」与超 7 天自动归档</h3></div>
+        <div class="sol-head"><h3>三、特性 2 · 全页「已归档」（自动/手动归档、恢复与分页）</h3></div>
         ${svgV1218ArchiveFlow()}
         <ol class="ordered-points">
           ${d.archiveRules.map(r => `<li>${esc(r)}</li>`).join("")}
@@ -1190,8 +1221,56 @@ function renderSidebarContent() {
         <div class="prompt-box">${esc(d.toolSpec.dedupAndReceipt)}</div>
       </section>
 
+      ${d.dedupAndAutoClose ? `
+      <section class="sol-block" id="sec-dedup-autoclose">
+        <div class="sol-head"><h3>五、特性 4 · 跨源去重、邮件四池分流与权威状态自动销项</h3></div>
+        <p class="sol-lead">${esc(d.dedupAndAutoClose.summary)}</p>
+        ${svgV1218DedupAutoCloseFlow()}
+        <div class="sol-sub">邮件四池分流规则（同步降噪与防复活）</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>分流池</th><th>涵盖发件箱 / 类型</th><th>处理策略</th></tr></thead>
+            <tbody>
+              ${d.dedupAndAutoClose.mailPools.map(r => `
+                <tr><td><strong>${esc(r.pool)}</strong></td><td><span class="code-id">${esc(r.senders)}</span></td><td>${esc(r.rule)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">7 类业务系统去重键与真实数据避坑</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>业务系统</th><th>权威源 / 方式</th><th>唯一去重键与避坑约束</th></tr></thead>
+            <tbody>
+              ${d.dedupAndAutoClose.systemKeyTable.map(r => `
+                <tr>
+                  <td><strong>${esc(r.system)}</strong><br><span class="code-id">${esc(r.channels)}</span></td>
+                  <td><strong>${esc(r.truth)}</strong><br><span class="chip ${r.mode === "纯规则" ? "chip-ok" : "chip-next"}">${esc(r.mode)}</span></td>
+                  <td><div>${esc(r.keyRule)}</div><small style="color:var(--muted)">避坑：${esc(r.pitfall)}</small></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">下次刷新自动置为「已解决」分工（规则 vs 模型）</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>来源类别</th><th>实现方式</th><th>判定与防误关边界</th></tr></thead>
+            <tbody>
+              ${d.dedupAndAutoClose.autoCloseTable.map(r => `
+                <tr><td><strong>${esc(r.category)}</strong></td><td><span class="chip ${r.mode.includes("100%") ? "chip-ok" : "chip-next"}">${esc(r.mode)}</span></td><td>${esc(r.rule)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">跨渠道公共底线</div>
+        <ol class="ordered-points">
+          ${d.dedupAndAutoClose.guardRails.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+      </section>` : ""}
+
       <section class="sol-block" id="sec-reg">
-        <div class="sol-head"><h3>五、核心回归用例</h3></div>
+        <div class="sol-head"><h3>六、核心回归用例</h3></div>
         <div class="table-wrap">
           <table class="prd-table">
             <thead><tr><th>操作场景</th><th>预期结果</th></tr></thead>
@@ -1532,6 +1611,21 @@ function buildLivingAiPacket() {
       }
       lines.push("", `防重与回执：${d.toolSpec.dedupAndReceipt}`);
     }
+    if (d.dedupAndAutoClose) {
+      lines.push("", "### 跨源去重与自动销项", d.dedupAndAutoClose.summary, "", "#### 邮件四池分流");
+      for (const p of d.dedupAndAutoClose.mailPools || []) {
+        lines.push(`- **${p.pool}**（${p.senders}）：${p.rule}`);
+      }
+      lines.push("", "#### 7 类系统去重键与避坑");
+      for (const k of d.dedupAndAutoClose.systemKeyTable || []) {
+        lines.push(`- **${k.system}** [${k.truth} / ${k.mode}]：${k.keyRule}（避坑：${k.pitfall}）`);
+      }
+      lines.push("", "#### 自动更新「已解决」分工");
+      for (const a of d.dedupAndAutoClose.autoCloseTable || []) {
+        lines.push(`- **${a.category}**（${a.mode}）：${a.rule}`);
+      }
+      lines.push("", "#### 公共底线", ...(d.dedupAndAutoClose.guardRails || []).map(g => `- ${g}`));
+    }
   } else {
     const s = livingPrd.v1211Solution;
     lines.push(s.tagline, "", "### 数据源接入");
@@ -1559,10 +1653,8 @@ function renderLivingModeControls() {
 }
 
 function renderLivingView() {
-  if (verSwitch) {
-    for (const btn of verSwitch.querySelectorAll("[data-ver-id]")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.verId === livingState.ver));
-    }
+  if (verSelect) {
+    verSelect.value = livingState.ver;
   }
   renderLivingScreenTabs();
   renderSidebarContent();
@@ -2154,7 +2246,7 @@ function applyRoute() {
 
     if (wsChanged) {
       livingState.screenId = livingPrd.screens[0].id;
-      livingState.ver = cfg.defaultVer;
+      livingState.ver = latestLivingVer(livingPrd);
       livingState.selectedPinId = "";
       livingState.hoverPinId = "";
       livingState.manualScale = null;
@@ -2168,7 +2260,7 @@ function applyRoute() {
     }
     if (route.mode === "prototype" || route.mode === "solution" || route.mode === "logic") updateLivingAnnotationMode(false);
     else if (route.mode === "annotate") updateLivingAnnotationMode(true);
-    livingState.ver = livingPrd.versions.some(v => v.id === route.ver) ? route.ver : cfg.defaultVer;
+    livingState.ver = livingPrd.versions.some(v => v.id === route.ver) ? route.ver : latestLivingVer(livingPrd);
 
     if (livingDemoFrame.getAttribute("src") !== cfg.frameSrc) {
       livingDemoReady = false;
@@ -2332,10 +2424,10 @@ livingScreenSelect?.addEventListener("change", () => {
   postToDemo({ type: "demo:scene", screenId: livingState.screenId });
 });
 
-verSwitch?.addEventListener("click", e => {
-  const btn = e.target.closest("[data-ver-id]");
-  if (!btn || btn.dataset.verId === livingState.ver) return;
-  livingState.ver = btn.dataset.verId;
+verSelect?.addEventListener("change", () => {
+  const nextVer = verSelect.value;
+  if (!nextVer || nextVer === livingState.ver) return;
+  livingState.ver = nextVer;
   livingState.selectedPinId = "";
   livingState.hoverPinId = "";
   const curScreen = livingPrd.screens.find(s => s.id === livingState.screenId);
