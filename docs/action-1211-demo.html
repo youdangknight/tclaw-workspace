@@ -309,6 +309,123 @@
     .act-btn.is-chat { background: #f5f3ff; border-color: #e9d5ff; color: #6d28d9; }
     .act-btn.is-chat.is-continue { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
 
+    /* 1218 会议纪要聚合卡片：1 场会议含多条待办 */
+    .task-card.is-meeting .spark-icon,
+    .cwb-card.is-meeting .spark-icon { color: #7c3aed; }
+    .task-card.is-resolved .spark-icon,
+    .cwb-card.is-resolved .spark-icon { color: #9ca3af; }
+    .meeting-progress-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f5f3ff;
+      color: #6d28d9;
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .meeting-progress-pill.is-all-done {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .meeting-checklist {
+      margin: 8px 0 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #eceef4;
+      background: #fafbfd;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cwb-card .meeting-checklist {
+      margin: 6px 0 6px;
+      padding: 5px 6px;
+    }
+    .meeting-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 5px;
+      border-radius: 6px;
+      transition: background 0.12s;
+      min-width: 0;
+    }
+    .meeting-sub-row:hover { background: #f1f5f9; }
+    .sub-check {
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex: none;
+      font-size: 10px;
+      line-height: 1;
+      padding: 0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .sub-check:hover { border-color: #7c3aed; }
+    .sub-check.is-checked {
+      background: #7c3aed;
+      border-color: #7c3aed;
+    }
+    .sub-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .cwb-card .sub-text { font-size: 11.5px; }
+    .meeting-sub-row.is-done .sub-text {
+      color: #9ca3af;
+      text-decoration: line-through;
+    }
+    .sub-dl {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #fff7ed;
+      color: #c2410c;
+      flex: none;
+      white-space: nowrap;
+    }
+    .meeting-sub-row.is-done .sub-dl {
+      background: #f1f5f9;
+      color: #9ca3af;
+    }
+    .sub-chat-btn {
+      opacity: 0;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid #e9d5ff;
+      background: #f5f3ff;
+      color: #6d28d9;
+      font-size: 11px;
+      flex: none;
+      white-space: nowrap;
+      transition: opacity 0.12s, background 0.12s;
+    }
+    .meeting-sub-row:hover .sub-chat-btn,
+    .sub-chat-btn:focus-visible { opacity: 1; }
+    .sub-chat-btn:hover { background: #ede9fe; }
+    .meeting-toggle-btn {
+      align-self: flex-start;
+      margin-top: 2px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      color: #6d28d9;
+      font-weight: 500;
+    }
+    .meeting-toggle-btn:hover { background: #f3e8ff; }
+
     .empty-state {
       flex: 1;
       display: grid;
@@ -681,7 +798,7 @@
           </div>
 
           <div class="composer-wrap">
-            <form class="composer-box" id="composer-form" data-prd="v1218-chat-create">
+            <form class="composer-box" id="composer-form" data-prd="v1225-chat-create">
               <div class="quick-prompts" id="quick-prompts" hidden>
                 <button type="button" class="quick-prompt-chip" data-fill-prompt="提醒我周五17点提交评审材料">试试：提醒我周五17点提交评审材料</button>
                 <button type="button" class="quick-prompt-chip" data-fill-prompt="帮我记一下明天核对季度预算">帮我记一下明天核对季度预算</button>
@@ -878,7 +995,7 @@
       "side-card-actions": { n: 5, ver: "1211", scene: "chat-sidebar", modal: "" },
       "side-reopen": { n: 6, ver: "1211", scene: "chat-sidebar", modal: "" },
       "side-resize": { n: 7, ver: "1211", scene: "chat-sidebar", modal: "" },
-      "v1218-chat-create": { n: 1, ver: "1218-v0.1", scene: "chat-sidebar", modal: "" },
+      "v1225-chat-create": { n: 1, ver: "1225", scene: "chat-sidebar", modal: "" },
 
       "log-scope": { n: 1, ver: "1211", scene: "workbench-full", modal: "work-log" },
       "log-timeline": { n: 2, ver: "1211", scene: "workbench-full", modal: "work-log" },
@@ -909,7 +1026,7 @@
       activeWbTab: "action",
       modal: "",
       annotate: true,
-      version: "1211",
+      version: new URLSearchParams(location.search).get("ver") === "1218-v0.1" ? "1218-v0.1" : "1211",
       activePin: "",
       cwbOpen: true,
       fullFilter: { status: "all", source: "all", page: 1, pageSize: 10 },
@@ -957,14 +1074,22 @@
         },
         {
           id: "m1", origin: "system", sourceTypes: ["会议纪要"], status: "open", archived: false, hasChat: false, verOnly: "1218-v0.1",
-          title: "整理试点复盘三类问题责任人及反馈时间",
-          summary: "【1218 会议纪要行动项】试点复盘会明确由王敏负责梳理问题责任人与下一步反馈节点。",
+          title: "TCLaw 1218 版本试点复盘会",
+          summary: "",
           progress: "",
-          goal: "补齐责任人与预计反馈时间并同步参会人",
-          detail: "来自《试点复盘讨论纪要》行动项 #2（明确指派负责人：王敏）。",
-          time: "2 小时前", stamp: 98,
+          goal: "推进本场会议指派给王敏的全部未完成待办事项",
+          detail: "来自《TCLaw 1218 版本试点复盘会》会议纪要（纪要ID MG-121802），共指派本人 5 项待办。",
+          time: "2 小时前", stamp: 105,
+          expanded: false,
+          subItems: [
+            { id: "m1-1", text: "整理试点复盘三类问题责任人及预计反馈时间", deadline: "12/18", done: false },
+            { id: "m1-2", text: "与法务确认供应商接入隐私安全声明条款", deadline: "12/19", done: false },
+            { id: "m1-3", text: "确认 1218 灰度名单并同步研发排期", deadline: "12/20", done: false },
+            { id: "m1-4", text: "补充 AI 创作工作台 6 条视频案例首尾帧素材", deadline: "", done: false },
+            { id: "m1-5", text: "输出会议纪要并发送至全体参会人", deadline: "12/15", done: true }
+          ],
           refs: [
-            { ch: "会议纪要", badge: "k", title: "试点复盘讨论纪要 · 行动项 #2", sub: "负责人：王敏 · 纪要ID MG-121802", time: "今天 15:00", text: "王敏整理三类试点问题责任人、下一步动作与反馈时间。", url: "https://tclaw.tcl.com/meetings/MG-121802" }
+            { ch: "会议纪要", badge: "k", title: "TCLaw 1218 版本试点复盘会 · 纪要（含 5 条本人待办）", sub: "参会人：王敏、陈浩、林悦等 6 人 · 纪要ID MG-121802", time: "今天 15:00", text: "本次复盘会明确由王敏负责 5 项后续跟进行动项，详见卡片内可勾选清单。", url: "https://tclaw.tcl.com/meetings/MG-121802" }
           ]
         },
         {
@@ -1097,8 +1222,15 @@
       return state.scene;
     }
 
+    function has1218() {
+      return state.version === "1218-v0.1" || state.version === "1225";
+    }
+    function has1225() {
+      return state.version === "1225";
+    }
+
     function activeTasksForVersion() {
-      return state.tasks.filter(t => !t.verOnly || state.version === t.verOnly);
+      return state.tasks.filter(t => !t.verOnly || (t.verOnly === "1218-v0.1" && has1218()) || state.version === t.verOnly);
     }
 
     function filterTasks(f, includeArchived = false) {
@@ -1147,13 +1279,14 @@
       $("cwb-cnt-resolved").textContent = resolved;
       $("cnt-archived").textContent = archPool.length;
 
-      const is1218 = state.version === "1218-v0.1";
+      const is1218 = has1218();
+      const is1225 = has1225();
       $("banner-summary").textContent = is1218
         ? "已同步 5 个来源（含会议纪要），读取 86 条新记录"
         : "已同步 4 个来源，读取 82 条新记录";
       $("btn-full-archive").hidden = !is1218;
-      $("quick-prompts").hidden = !is1218;
-      $("chat-welcome-tip").textContent = is1218
+      $("quick-prompts").hidden = !is1225;
+      $("chat-welcome-tip").textContent = is1225
         ? "可输入「提醒我明天交周报」一键创建待办，或点右侧工作台任务推进处理。"
         : "可点击右侧「行动工作台」卡片将任务带入对话处理。";
     }
@@ -1169,6 +1302,41 @@
           <span class="ch-dots">${dots}</span>
           <span class="source-bar-text">${esc(text)}</span>
           <span style="color:var(--muted)" aria-label="查看相关来源">↗</span>
+        </div>
+      `;
+    }
+
+    function renderMeetingProgressBadge(task) {
+      if (!task.subItems?.length) return "";
+      const doneCount = task.subItems.filter(s => s.done).length;
+      const total = task.subItems.length;
+      return `<span class="meeting-progress-pill ${doneCount === total ? "is-all-done" : ""}" title="已完成 ${doneCount} / 共 ${total} 条">${doneCount}/${total}</span>`;
+    }
+
+    function renderMeetingChecklist(task, isSidebar) {
+      if (!task.subItems?.length) return "";
+      const sorted = [
+        ...task.subItems.filter(s => !s.done),
+        ...task.subItems.filter(s => s.done)
+      ];
+      const limit = isSidebar ? 2 : 3;
+      const showAll = Boolean(task.expanded) || sorted.length <= limit;
+      const visible = showAll ? sorted : sorted.slice(0, limit);
+      const hiddenCount = Math.max(0, sorted.length - limit);
+
+      return `
+        <div class="meeting-checklist">
+          ${visible.map(s => `
+            <div class="meeting-sub-row ${s.done ? "is-done" : ""}">
+              <button type="button" class="sub-check ${s.done ? "is-checked" : ""}" data-toggle-sub="${task.id}:${s.id}" aria-pressed="${s.done}" title="${s.done ? "取消完成" : "标记完成"}">${s.done ? "✓" : ""}</button>
+              <span class="sub-text" data-toggle-sub="${task.id}:${s.id}" title="${esc(s.text)}">${esc(s.text)}</span>
+              ${s.deadline ? `<span class="sub-dl">${isSidebar ? esc(s.deadline) : "截止 " + esc(s.deadline)}</span>` : ""}
+              ${!s.done ? `<button type="button" class="sub-chat-btn" data-chat-sub="${task.id}:${s.id}" title="仅带入此条到对话">${isSidebar ? "✦" : "✦ 问 AI"}</button>` : ""}
+            </div>
+          `).join("")}
+          ${sorted.length > limit ? `
+            <button type="button" class="meeting-toggle-btn" data-toggle-expand="${task.id}">${task.expanded ? "▴ 收起" : `▸ 展开其余 ${hiddenCount} 条待办`}</button>
+          ` : ""}
         </div>
       `;
     }
@@ -1205,20 +1373,24 @@
           const prdAction = !markedAction && !isResolved ? (markedAction = true, 'data-prd="full-card-actions"') : "";
           const chatBtnText = t.hasChat ? "✦ 继续对话" : "✦ 添加到对话";
 
+          const isMeeting = Boolean(t.subItems?.length);
+
           return `
-            <article class="task-card ${isManual ? "is-manual" : ""} ${isResolved ? "is-resolved" : ""}" ${prdCard}>
+            <article class="task-card ${isManual ? "is-manual" : ""} ${isMeeting ? "is-meeting" : ""} ${isResolved ? "is-resolved" : ""}" ${prdCard}>
               <div class="task-card-head">
                 <span class="spark-icon">✦</span>
                 <h4 class="task-title">${esc(t.title)}</h4>
+                ${renderMeetingProgressBadge(t)}
                 <span class="status-badge ${isResolved ? "is-done" : ""}">${isResolved ? "已解决" : "未解决"}</span>
               </div>
               ${t.summary ? `<p class="task-summary">${esc(t.summary)}</p>` : ""}
+              ${renderMeetingChecklist(t, false)}
               ${t.progress ? `<div class="progress-line" ${prdProgress}><span class="progress-tag">进展</span><span class="progress-text">${esc(t.progress)}</span></div>` : ""}
               ${renderSourceBar(t, isFirstSource)}
               <div class="task-foot">
                 <span class="task-meta">${esc(t.time)} ｜ ${originLabel}${t.deadline ? " · 截止 " + esc(t.deadline) : ""}</span>
                 <div class="task-actions" ${prdAction}>
-                  ${state.version === "1218-v0.1" ? `<button type="button" class="act-btn" data-archive-task="${t.id}" ${!markedManualArchive && !isResolved ? (markedManualArchive = true, 'data-prd="v1218-manual-archive"') : ""}><svg viewBox="0 0 16 16" style="width:13px;height:13px;"><rect x="2" y="3" width="12" height="3" rx="0.8"/><path d="M3 6v6.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V6M6.5 9.5h3"/></svg><span>归档</span></button>` : ""}
+                  ${has1218() ? `<button type="button" class="act-btn" data-archive-task="${t.id}" ${!markedManualArchive && !isResolved ? (markedManualArchive = true, 'data-prd="v1218-manual-archive"') : ""}><svg viewBox="0 0 16 16" style="width:13px;height:13px;"><rect x="2" y="3" width="12" height="3" rx="0.8"/><path d="M3 6v6.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V6M6.5 9.5h3"/></svg><span>归档</span></button>` : ""}
                   <button type="button" class="act-btn" data-toggle-resolve="${t.id}">
                     ${isResolved ? "↩ 重新打开" : "✓ 标记已解决"}
                   </button>
@@ -1254,18 +1426,21 @@
 
       $("cwb-card-list").innerHTML = list.length ? list.map(t => {
         const isResolved = t.status === "resolved";
+        const isMeeting = Boolean(t.subItems?.length);
         const prdProg = !markedProg && t.progress ? (markedProg = true, 'data-prd="side-progress"') : "";
         let prdAct = "";
         if (!isResolved && !markedAct) { markedAct = true; prdAct = 'data-prd="side-card-actions"'; }
         else if (isResolved && !markedRes) { markedRes = true; prdAct = 'data-prd="side-reopen"'; }
         return `
-          <article class="cwb-card ${isResolved ? "is-resolved" : ""}">
+          <article class="cwb-card ${isMeeting ? "is-meeting" : ""} ${isResolved ? "is-resolved" : ""}">
             <div class="task-card-head">
               <span class="spark-icon">✦</span>
               <h4 class="task-title">${esc(t.title)}</h4>
+              ${renderMeetingProgressBadge(t)}
               <span class="status-badge ${isResolved ? "is-done" : ""}">${isResolved ? "已解决" : "未解决"}</span>
             </div>
             ${t.summary ? `<p class="task-summary">${esc(t.summary)}</p>` : ""}
+            ${renderMeetingChecklist(t, true)}
             ${t.progress ? `<div class="progress-line" ${prdProg}><span class="progress-tag">进展</span><span class="progress-text">${esc(t.progress)}</span></div>` : ""}
             ${renderSourceBar(t, false)}
             <div class="task-foot">
@@ -1319,7 +1494,33 @@
       $("btn-send").disabled = !$("composer-input").value.trim();
     }
 
-    function buildFourPartTaskMessage(task) {
+    function buildFourPartTaskMessage(task, singleSub = null) {
+      if (singleSub) {
+        return [
+          `${task.title} · ${singleSub.text}`,
+          "",
+          `摘要：来自会议《${task.title}》的指派待办${singleSub.deadline ? `（截止 ${singleSub.deadline}）` : ""}`,
+          "",
+          `目标：推进并完成「${singleSub.text}」`,
+          "",
+          `详情：${task.detail || task.title}`
+        ].join("\n");
+      }
+      if (task.subItems?.length) {
+        const openSubs = task.subItems.filter(s => !s.done);
+        const listText = (openSubs.length ? openSubs : task.subItems)
+          .map((s, idx) => `${idx + 1}. ${s.text}${s.deadline ? `（截止 ${s.deadline}）` : ""}`)
+          .join("\n");
+        return [
+          task.title,
+          "",
+          `摘要：本次会议共 ${task.subItems.length} 项待办，当前剩余 ${openSubs.length} 项未完成`,
+          "",
+          `目标：${task.goal || "逐项推进会议指派的未完成待办"}`,
+          "",
+          `详情：\n${listText}`
+        ].join("\n");
+      }
       return [
         task.title,
         "",
@@ -1331,27 +1532,32 @@
       ].join("\n");
     }
 
-    function addTaskToChat(taskId) {
+    function addTaskToChat(taskId, subId = "") {
       const task = state.tasks.find(t => t.id === taskId);
       if (!task) return;
+      const singleSub = subId && task.subItems ? task.subItems.find(s => s.id === subId) : null;
       state.scene = "chat-sidebar";
       state.cwbOpen = true;
-      $("chat-top-title").textContent = task.title;
-      if (!task.hasChat) {
+      $("chat-top-title").textContent = singleSub ? singleSub.text : task.title;
+      if (singleSub || !task.hasChat) {
         task.hasChat = true;
-        const msgText = buildFourPartTaskMessage(task);
-        const nowStr = "2026-12-12 17:35:00";
+        const msgText = buildFourPartTaskMessage(task, singleSub);
+        const nowStr = "2026-12-15 16:00:00";
         state.messages = [
           { role: "user", text: msgText, time: nowStr },
           {
             role: "ai",
-            text: `我核对了一下「${task.title}」的当前状态。\n\n已完成上下文与来源核查，你可以直接在对话中继续推进处理或确认对外发送内容；中间结论会同步回写到右侧卡片「进展」中。`
+            text: singleSub
+              ? `已收到会议《${task.title}》中的单条待办「${singleSub.text}」。\n\n我已对齐会议纪要上下文，我们可以先从这一项开始推进处理。`
+              : `我核对了一下「${task.title}」的当前状态。\n\n已完成上下文与来源核查，你可以直接在对话中继续推进处理或确认对外发送内容；中间结论会同步回写到右侧卡片「进展」中。`
           }
         ];
         if (!task.progress) {
-          task.progress = "已关联对话并生成处理方案，待本人确认执行结果。";
+          task.progress = singleSub
+            ? `已针对「${singleSub.text}」开启对话处理，待确认结果。`
+            : "已关联对话并生成处理方案，待本人确认执行结果。";
         }
-        showToast("已按 4 字段带入任务并开启对话（按钮同步更新为「继续对话」）");
+        showToast(singleSub ? "已带入该条会议待办并开启对话" : "已按 4 字段带入任务并开启对话（按钮同步更新为「继续对话」）");
       } else {
         showToast("已回到该任务的关联会话");
       }
@@ -1463,8 +1669,7 @@
         const id = el.dataset.prd;
         const spec = PIN_SPEC[id];
         if (!spec) continue;
-        if (state.version === "1218-v0.1" && spec.ver !== "1218-v0.1") continue;
-        if (state.version === "1211" && spec.ver === "1218-v0.1") continue;
+        if (spec.ver !== state.version) continue;
         if (state.modal) {
           if (spec.modal !== state.modal) continue;
         } else {
@@ -1646,7 +1851,7 @@
         const now = new Date();
         const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
         $("sync-time").textContent = "12/12 " + hhmm;
-        state.workLogs.unshift({ time: "今天 " + hhmm, text: `手动重新汇总完成：已同步 ${state.version === "1218-v0.1" ? 5 : 4} 个来源，本轮无新增冲突` });
+        state.workLogs.unshift({ time: "今天 " + hhmm, text: `手动重新汇总完成：已同步 ${has1218() ? 5 : 4} 个来源，本轮无新增冲突` });
         showToast("增量汇总完成");
       }, 400);
     }
@@ -1741,13 +1946,78 @@
         notifyParent("demo:scene-change", { screenId: currentLogicalScreenId() });
         return;
       }
+      const toggleSubBtn = e.target.closest("[data-toggle-sub]");
+      if (toggleSubBtn) {
+        const [taskId, subId] = toggleSubBtn.dataset.toggleSub.split(":");
+        const t = state.tasks.find(x => x.id === taskId);
+        const sub = t?.subItems?.find(s => s.id === subId);
+        if (t && sub) {
+          sub.done = !sub.done;
+          const doneCount = t.subItems.filter(s => s.done).length;
+          const allDone = doneCount === t.subItems.length;
+          if (allDone && t.status !== "resolved") {
+            t.status = "resolved";
+            showToast(`全部 ${t.subItems.length} 条会议待办已完成，主卡自动置为「已解决」`);
+          } else if (!allDone && t.status === "resolved") {
+            t.status = "open";
+            showToast("已取消完成，会议主卡恢复为「未解决」");
+          } else {
+            showToast(`已完成 ${doneCount}/${t.subItems.length} 条会议待办`);
+          }
+          renderAll();
+          scheduleReportAnchors();
+        }
+        return;
+      }
+      const expandBtn = e.target.closest("[data-toggle-expand]");
+      if (expandBtn) {
+        const t = state.tasks.find(x => x.id === expandBtn.dataset.toggleExpand);
+        if (t) {
+          t.expanded = !t.expanded;
+          renderAll();
+          scheduleReportAnchors();
+        }
+        return;
+      }
+      const chatSubBtn = e.target.closest("[data-chat-sub]");
+      if (chatSubBtn) {
+        const [taskId, subId] = chatSubBtn.dataset.chatSub.split(":");
+        addTaskToChat(taskId, subId);
+        return;
+      }
+      const addChatBtn = e.target.closest("[data-add-chat]");
+      if (addChatBtn) {
+        addTaskToChat(addChatBtn.dataset.addChat);
+        return;
+      }
+      const openSrcBtn = e.target.closest("[data-open-sources]");
+      if (openSrcBtn) {
+        state.activeSourceTaskId = openSrcBtn.dataset.openSources;
+        state.modal = "sources-modal";
+        renderAll();
+        notifyParent("demo:scene-change", { screenId: "sources-modal" });
+        return;
+      }
       const resBtn = e.target.closest("[data-toggle-resolve]");
       if (resBtn) {
         const t = state.tasks.find(x => x.id === resBtn.dataset.toggleResolve);
         if (t) {
           t.status = t.status === "resolved" ? "open" : "resolved";
+          if (t.subItems?.length) {
+            if (t.status === "resolved") {
+              t.subItems.forEach(s => { s.done = true; });
+              showToast(`已一键完成全部 ${t.subItems.length} 条会议待办`);
+            } else {
+              if (t.subItems.every(s => s.done)) {
+                t.subItems.forEach(s => { s.done = false; });
+              }
+              showToast("已重新打开会议待办");
+            }
+          } else {
+            showToast(t.status === "resolved" ? "已标记为已解决（全页与侧栏同步）" : "已重新打开为未解决");
+          }
           renderAll();
-          showToast(t.status === "resolved" ? "已标记为已解决（全页与侧栏同步）" : "已重新打开为未解决");
+          scheduleReportAnchors();
         }
         return;
       }
@@ -1821,7 +2091,7 @@
       state.messages.push({ role: "user", text: txt, time: "刚刚" });
       $("composer-input").value = "";
 
-      const parsed = state.version === "1218-v0.1" ? parseTodoFromText(txt) : null;
+      const parsed = has1225() ? parseTodoFromText(txt) : null;
       if (parsed) {
         const newId = "t" + Date.now();
         state.tasks.unshift({
@@ -1851,9 +2121,9 @@
       } else {
         state.messages.push({
           role: "ai",
-          text: state.version === "1218-v0.1"
+          text: has1225()
             ? "收到。如需要记录待办，可以直接说「提醒我明天提交周报」或「帮我记一下我要核对季度预算」，我将直接调用 create_todo 工具写入工作台。"
-            : "收到（1211 版本支持从工作台将任务「添加到对话」后在会话里推进；对话直接创建待办将在 1218 V0.1 接入）。"
+            : "收到（当前版本支持从工作台将任务「添加到对话」后在会话里推进；对话直接创建待办将在 1225 版本接入）。"
         });
       }
       renderAll();
@@ -1907,7 +2177,7 @@
         scheduleReportAnchors(true);
       } else if (d.type === "demo:scene") {
         const sid = d.screenId || "workbench-full";
-        if (sid === "archive-modal" && state.version !== "1218-v0.1") return;
+        if (sid === "archive-modal" && !has1218()) return;
         state.activePin = "";
         if (sid === "workbench-full") {
           state.scene = "workbench-full";

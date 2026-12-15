@@ -10,7 +10,7 @@ const LIVING_CONFIGS = {
   action: {
     data: window.ACTION_LIVING_PRD,
     frameSrc: "action-1211-demo.html",
-    defaultVer: latestLivingVer(window.ACTION_LIVING_PRD),
+    defaultVer: "1218-v0.1",
     group: "工作台",
     titlePrefix: "行动工作台 PRD",
   },
@@ -429,7 +429,7 @@ function svgV1218ArchiveFlow() {
 function svgV1218CreateToolFlow() {
   return `
     <div class="svg-flow-card">
-      <div class="svg-flow-title">流程图 2 · 对话自然语言调用原生 Tool（create_todo）流转</div>
+      <div class="svg-flow-title">流程图 · 对话自然语言一键创建待办流转</div>
       <svg viewBox="0 0 640 124" aria-label="对话一键创建待办流程图">
         <defs>
           <marker id="arrCt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -443,15 +443,15 @@ function svgV1218CreateToolFlow() {
         <line x1="152" y1="49" x2="174" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
         <rect x="176" y="20" width="144" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. 判重与参数解析</text>
-        <text x="248" y="56" text-anchor="middle" font-size="10" fill="#475569">提炼标题 · 解析截止日期</text>
+        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. 判重与信息提取</text>
+        <text x="248" y="56" text-anchor="middle" font-size="10" fill="#475569">提炼标题 · 截止按年/月/日</text>
         <text x="248" y="70" text-anchor="middle" font-size="9.5" fill="#475569">命中已有任务先提示关联</text>
         <line x1="320" y1="49" x2="342" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
         <rect x="344" y="20" width="144" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
-        <text x="416" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 执行 create_todo</text>
-        <text x="416" y="56" text-anchor="middle" font-size="10" fill="#2563eb">按消息 ID 幂等写入</text>
-        <text x="416" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">归入「手动添加 · 未解决」</text>
+        <text x="416" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 自动创建待办</text>
+        <text x="416" y="56" text-anchor="middle" font-size="10" fill="#2563eb">归入「手动添加 · 未解决」</text>
+        <text x="416" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">同消息不重复建单</text>
         <line x1="488" y1="49" x2="510" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
         <rect x="512" y="20" width="120" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
@@ -459,40 +459,7 @@ function svgV1218CreateToolFlow() {
         <text x="572" y="56" text-anchor="middle" font-size="10" fill="#047857">支持「查看 / 撤销」</text>
         <text x="572" y="70" text-anchor="middle" font-size="9.5" fill="#047857">全页与侧栏计数即时+1</text>
 
-        <text x="8" y="106" font-size="10.5" fill="#64748b">* 直接封装为内置原生 Tool 而非 Skill，免 @调用 门槛，失败时保留用户原话输入提示重试。</text>
-      </svg>
-    </div>
-  `;
-}
-
-function svgV1218DedupAutoCloseFlow() {
-  return `
-    <div class="svg-flow-card">
-      <div class="svg-flow-title">流程图 3 · 邮件四池分流、跨系统去重与权威状态自动销项</div>
-      <svg viewBox="0 0 640 124" aria-label="跨源去重与自动销项流程图">
-        <defs>
-          <marker id="arrDd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0 1 L8 5 L0 9 z" fill="#2563eb"/>
-          </marker>
-        </defs>
-        <rect x="8" y="20" width="194" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-        <text x="105" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. 邮件四池前置分流</text>
-        <text x="105" y="56" text-anchor="middle" font-size="10" fill="#475569">拦噪声 · 识别 OA 镜像池</text>
-        <text x="105" y="70" text-anchor="middle" font-size="9.5" fill="#64748b">OA 镜像不独立建新卡</text>
-        <line x1="202" y1="49" x2="224" y2="49" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrDd)"/>
-
-        <rect x="226" y="20" width="194" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
-        <text x="323" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">2. 规则去重 + 模型兜底</text>
-        <text x="323" y="56" text-anchor="middle" font-size="10" fill="#2563eb">7 类唯一业务键（禁 billId）</text>
-        <text x="323" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">无单号长尾在 Top 5 候选终裁</text>
-        <line x1="420" y1="49" x2="442" y2="49" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrDd)"/>
-
-        <rect x="444" y="20" width="188" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
-        <text x="538" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">3. 刷新纯规则存量巡检</text>
-        <text x="538" y="56" text-anchor="middle" font-size="10" fill="#047857">OA 已审批 · 纯参会过期</text>
-        <text x="538" y="70" text-anchor="middle" font-size="9.5" fill="#047857">回执终态 · 绕过空轮次短路</text>
-
-        <text x="8" y="106" font-size="10.5" fill="#64748b">* 硬冲突（单号/周期不同）直接禁止合并；用户手动重开后记录已消费状态，不再二次自动关闭。</text>
+        <text x="8" y="106" font-size="10.5" fill="#64748b">* 无需切换工作台或打开弹窗即可口语记单；创建失败时保留用户原话并提示重试。</text>
       </svg>
     </div>
   `;
@@ -531,7 +498,7 @@ function currentLivingScreen() {
 }
 
 function pinMatchesVersion(pin) {
-  if (livingState.ver === "1218-v0.1") return pin.ver === "1218-v0.1";
+  if (activeLivingWsId === "action") return pin.ver === livingState.ver;
   return pin.ver === "1211";
 }
 
@@ -854,7 +821,7 @@ function renderStageGeometryAndOverlay() {
       side,
       ex,
       ey: rawEy,
-      isNext: pin.ver === "1218-v0.1",
+      isNext: pin.ver !== "1211",
     });
   }
 
@@ -927,7 +894,7 @@ function renderStageGeometryAndOverlay() {
         <div class="ext-card-head">
           <span class="ext-card-num">${displayNum}</span>
           <span class="ext-card-title">${esc(pin.title)}</span>
-          ${isNext ? `<span class="chip chip-next">V0.1</span>` : ""}
+          ${isNext ? `<span class="chip chip-next">${pin.ver === "1225" ? "1225" : "V0.1"}</span>` : ""}
         </div>
         <p class="ext-card-body">${esc(pin.body)}</p>
       `;
@@ -1152,11 +1119,73 @@ function renderSidebarContent() {
 
   const isAiCreate = activeLivingWsId === "ai-create";
   const isV1218 = !isAiCreate && livingState.ver === "1218-v0.1";
+  const isV1225 = !isAiCreate && livingState.ver === "1225";
   const isAi1218 = isAiCreate && livingState.ver === "1218";
-  solutionHeading.textContent = isV1218 ? "1218（V0.1）· PRD" : isAi1218 ? "1218 版本 · PRD" : "1211 版本 · PRD";
+  solutionHeading.textContent = isV1225 ? "1225 版本 · PRD" : isV1218 ? "1218（V0.1）· PRD" : isAi1218 ? "1218 版本 · PRD" : "1211 版本 · PRD";
 
   if (isAiCreate) {
     livingLogicBody.innerHTML = isAi1218 ? renderAiCreate1218Html() : renderAiCreateSolutionHtml();
+  } else if (isV1225) {
+    const d = livingPrd.v1225Solution;
+    livingLogicBody.innerHTML = `
+      <section class="sol-block" id="sec-delta">
+        <div class="sol-head">
+          <h3>一、迭代目标与 1218 对比</h3>
+        </div>
+        <p class="sol-lead">${esc(d.tagline)}</p>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>维度</th><th>1218 版本</th><th>1225 版本</th></tr></thead>
+            <tbody>
+              ${d.deltaTable.map(r => `
+                <tr><td><strong>${esc(r.dim)}</strong></td><td>${esc(r.v1218)}</td><td>${esc(r.v1225)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="sol-block" id="sec-create">
+        <div class="sol-head"><h3>二、特性 1 · 对话自然语言一键创建待办</h3></div>
+        <p class="sol-lead">${esc(d.toolSpec.summary)}</p>
+        ${svgV1218CreateToolFlow()}
+        <div class="sol-sub">触发与防误建边界</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>判定类型</th><th>典型用户表达</th><th>系统行为</th></tr></thead>
+            <tbody>
+              ${d.toolSpec.triggerMatrix.map(row => `
+                <tr><td><strong>${esc(row.type)}</strong></td><td>${esc(row.examples)}</td><td>${esc(row.behavior)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">信息提取与日期规则</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>字段</th><th>必填</th><th>业务规则</th></tr></thead>
+            <tbody>
+              ${d.toolSpec.extractRules.map(p => `
+                <tr><td><strong>${esc(p.item)}</strong></td><td>${esc(p.req)}</td><td>${esc(p.rule)}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="prompt-box">${esc(d.toolSpec.dedupAndReceipt)}</div>
+      </section>
+
+      <section class="sol-block" id="sec-reg">
+        <div class="sol-head"><h3>三、核心回归用例</h3></div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>操作场景</th><th>预期结果</th></tr></thead>
+            <tbody>
+              ${d.regressionTable.map(r => `<tr><td>${esc(r.scene)}</td><td>${esc(r.expected)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
   } else if (isV1218) {
     const d = livingPrd.v1218Solution;
     livingLogicBody.innerHTML = `
@@ -1192,80 +1221,72 @@ function renderSidebarContent() {
         </ol>
       </section>
 
-      <section class="sol-block" id="sec-create">
-        <div class="sol-head"><h3>四、特性 3 · 对话自然语言一键创建待办（${esc(d.toolSpec.toolName.split("（")[0])} Tool）</h3></div>
-        <p class="sol-lead">${esc(d.toolSpec.whyTool)}</p>
-        ${svgV1218CreateToolFlow()}
-        <div class="sol-sub">触发与防误建边界</div>
-        <div class="table-wrap">
-          <table class="prd-table">
-            <thead><tr><th>判定类型</th><th>典型用户表达</th><th>系统行为</th></tr></thead>
-            <tbody>
-              ${d.toolSpec.triggerMatrix.map(row => `
-                <tr><td><strong>${esc(row.type)}</strong></td><td>${esc(row.examples)}</td><td>${esc(row.behavior)}</td></tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-        <div class="sol-sub">create_todo 参数契约</div>
-        <div class="table-wrap">
-          <table class="prd-table">
-            <thead><tr><th>参数</th><th>必填</th><th>解析与校验规则</th></tr></thead>
-            <tbody>
-              ${d.toolSpec.params.map(p => `
-                <tr><td><span class="code-id">${esc(p.field)}</span></td><td>${esc(p.req)}</td><td>${esc(p.rule)}</td></tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-        <div class="prompt-box">${esc(d.toolSpec.dedupAndReceipt)}</div>
-      </section>
-
       ${d.dedupAndAutoClose ? `
       <section class="sol-block" id="sec-dedup-autoclose">
-        <div class="sol-head"><h3>五、特性 4 · 跨源去重、邮件四池分流与权威状态自动销项</h3></div>
-        <p class="sol-lead">${esc(d.dedupAndAutoClose.summary)}</p>
-        ${svgV1218DedupAutoCloseFlow()}
-        <div class="sol-sub">邮件四池分流规则（同步降噪与防复活）</div>
+        <div class="sol-head"><h3>四、特性 3 · 跨源去重与自动更新「已解决」</h3></div>
+        <div class="sol-sub">跨源去重与防误合并规则</div>
+        <ol class="ordered-points">
+          ${d.dedupAndAutoClose.dedupRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        <div class="sol-sub">下次刷新自动置为「已解决」规则</div>
         <div class="table-wrap">
           <table class="prd-table">
-            <thead><tr><th>分流池</th><th>涵盖发件箱 / 类型</th><th>处理策略</th></tr></thead>
+            <thead><tr><th>来源类别</th><th>触发条件与防误关边界</th></tr></thead>
             <tbody>
-              ${d.dedupAndAutoClose.mailPools.map(r => `
-                <tr><td><strong>${esc(r.pool)}</strong></td><td><span class="code-id">${esc(r.senders)}</span></td><td>${esc(r.rule)}</td></tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-        <div class="sol-sub">7 类业务系统去重键与真实数据避坑</div>
-        <div class="table-wrap">
-          <table class="prd-table">
-            <thead><tr><th>业务系统</th><th>权威源 / 方式</th><th>唯一去重键与避坑约束</th></tr></thead>
-            <tbody>
-              ${d.dedupAndAutoClose.systemKeyTable.map(r => `
+              ${d.dedupAndAutoClose.autoCloseTable.map(r => `
                 <tr>
-                  <td><strong>${esc(r.system)}</strong><br><span class="code-id">${esc(r.channels)}</span></td>
-                  <td><strong>${esc(r.truth)}</strong><br><span class="chip ${r.mode === "纯规则" ? "chip-ok" : "chip-next"}">${esc(r.mode)}</span></td>
-                  <td><div>${esc(r.keyRule)}</div><small style="color:var(--muted)">避坑：${esc(r.pitfall)}</small></td>
+                  <td><strong>${esc(r.category)}</strong></td>
+                  <td><div><strong>触发：</strong>${esc(r.trigger)}</div><small style="color:var(--muted)">防误关：${esc(r.guard)}</small></td>
                 </tr>
               `).join("")}
             </tbody>
           </table>
         </div>
-        <div class="sol-sub">下次刷新自动置为「已解决」分工（规则 vs 模型）</div>
+      </section>` : ""}
+
+      ${d.completionGuidance ? `
+      <section class="sol-block" id="sec-completion-guidance">
+        <div class="sol-head"><h3>五、特性 4 · 任务完成判定与用户完成引导</h3></div>
+        <div class="sol-sub">来源分类与兜底原则</div>
         <div class="table-wrap">
           <table class="prd-table">
-            <thead><tr><th>来源类别</th><th>实现方式</th><th>判定与防误关边界</th></tr></thead>
+            <thead><tr><th>处理方式</th><th>适用来源</th><th>业务规则</th></tr></thead>
             <tbody>
-              ${d.dedupAndAutoClose.autoCloseTable.map(r => `
-                <tr><td><strong>${esc(r.category)}</strong></td><td><span class="chip ${r.mode.includes("100%") ? "chip-ok" : "chip-next"}">${esc(r.mode)}</span></td><td>${esc(r.rule)}</td></tr>
+              ${d.completionGuidance.sourceRoutingTable.map(r => `
+                <tr>
+                  <td><span class="chip ${r.mode === "自动判断完成" ? "chip-ok" : "chip-next"}">${esc(r.mode)}</span></td>
+                  <td><strong>${esc(r.sources)}</strong></td>
+                  <td>${esc(r.rule)}</td>
+                </tr>
               `).join("")}
             </tbody>
           </table>
         </div>
-        <div class="sol-sub">跨渠道公共底线</div>
         <ol class="ordered-points">
-          ${d.dedupAndAutoClose.guardRails.map(r => `<li>${esc(r)}</li>`).join("")}
+          ${d.completionGuidance.routingBoundaries.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        <div class="sol-sub">各类来源「已完成」判定规则</div>
+        <div class="table-wrap">
+          <table class="prd-table">
+            <thead><tr><th>来源</th><th>视为「已完成」的条件</th><th>保持「未解决」或降级说明</th></tr></thead>
+            <tbody>
+              ${d.completionGuidance.judgeCriteriaTable.map(r => `
+                <tr>
+                  <td><strong>${esc(r.source)}</strong></td>
+                  <td>${esc(r.done)}</td>
+                  <td>${esc(r.keepOrFallback)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sol-sub">对话内「完成引导」交互规则</div>
+        <ol class="ordered-points">
+          ${d.completionGuidance.dialogGuideRules.map(r => `<li>${esc(r)}</li>`).join("")}
+        </ol>
+        <div class="sol-sub">通用状态底线</div>
+        <ol class="ordered-points">
+          ${d.completionGuidance.bottomLines.map(r => `<li>${esc(r)}</li>`).join("")}
         </ol>
       </section>` : ""}
 
@@ -1425,11 +1446,11 @@ function renderSidebarContent() {
 
 function getLivingVersionChanges() {
   if (!livingPrd) return [];
-  if (activeLivingWsId === "action" && livingState.ver === "1218-v0.1") {
+  if (activeLivingWsId === "action" && livingState.ver !== "1211") {
     const items = [];
     for (const screen of livingPrd.screens || []) {
       for (const pin of screen.pins || []) {
-        if (pin.ver === "1218-v0.1") {
+        if (pin.ver === livingState.ver) {
           items.push({
             title: pin.title,
             screenId: screen.id,
@@ -1598,33 +1619,58 @@ function buildLivingAiPacket() {
         lines.push("", "### 发送调用参数契约", "```", s.dispatchPayloadTemplate, "```");
       }
     }
+  } else if (livingState.ver === "1225") {
+    const d = livingPrd.v1225Solution;
+    lines.push(d.tagline, "", "### 增量对比");
+    for (const r of d.deltaTable || []) {
+      lines.push(`- **${r.dim}**：1218「${r.v1218}」 → 1225「${r.v1225}」`);
+    }
+    if (d.toolSpec) {
+      lines.push("", "### 对话自然语言一键创建待办", d.toolSpec.summary, "", "触发与防误建边界：");
+      for (const row of d.toolSpec.triggerMatrix || []) {
+        lines.push(`- **${row.type}**：${row.examples} → ${row.behavior}`);
+      }
+      lines.push("", "信息提取与日期规则：");
+      for (const p of d.toolSpec.extractRules || []) {
+        lines.push(`- **${p.item}**（${p.req}）：${p.rule}`);
+      }
+      lines.push("", `防重与回执：${d.toolSpec.dedupAndReceipt}`);
+    }
   } else if (livingState.ver === "1218-v0.1") {
     const d = livingPrd.v1218Solution;
     lines.push(d.tagline, "", "### 增量对比");
     for (const r of d.deltaTable || []) {
       lines.push(`- **${r.dim}**：1211「${r.v1211}」 → 1218「${r.v1218}」`);
     }
-    if (d.toolSpec) {
-      lines.push("", `### ${d.toolSpec.toolName}`, d.toolSpec.whyTool, "", "参数契约：");
-      for (const p of d.toolSpec.params || []) {
-        lines.push(`- \`${p.field}\`（${p.req}）：${p.rule}`);
-      }
-      lines.push("", `防重与回执：${d.toolSpec.dedupAndReceipt}`);
+    if (d.meetingRules?.length) {
+      lines.push("", "### 接入会议纪要行动项", ...d.meetingRules.map((r, i) => `${i + 1}. ${r}`));
+    }
+    if (d.archiveRules?.length) {
+      lines.push("", "### 全页「已归档」", ...d.archiveRules.map((r, i) => `${i + 1}. ${r}`));
     }
     if (d.dedupAndAutoClose) {
-      lines.push("", "### 跨源去重与自动销项", d.dedupAndAutoClose.summary, "", "#### 邮件四池分流");
-      for (const p of d.dedupAndAutoClose.mailPools || []) {
-        lines.push(`- **${p.pool}**（${p.senders}）：${p.rule}`);
+      lines.push("", "### 跨源去重与自动更新「已解决」", "", "#### 跨源去重与防误合并规则");
+      for (const [i, rule] of (d.dedupAndAutoClose.dedupRules || []).entries()) {
+        lines.push(`${i + 1}. ${rule}`);
       }
-      lines.push("", "#### 7 类系统去重键与避坑");
-      for (const k of d.dedupAndAutoClose.systemKeyTable || []) {
-        lines.push(`- **${k.system}** [${k.truth} / ${k.mode}]：${k.keyRule}（避坑：${k.pitfall}）`);
-      }
-      lines.push("", "#### 自动更新「已解决」分工");
+      lines.push("", "#### 下次刷新自动置为「已解决」规则");
       for (const a of d.dedupAndAutoClose.autoCloseTable || []) {
-        lines.push(`- **${a.category}**（${a.mode}）：${a.rule}`);
+        lines.push(`- **${a.category}**：触发—${a.trigger}｜防误关—${a.guard}`);
       }
-      lines.push("", "#### 公共底线", ...(d.dedupAndAutoClose.guardRails || []).map(g => `- ${g}`));
+    }
+    if (d.completionGuidance) {
+      lines.push("", "### 任务完成判定与用户完成引导", "", "#### 来源分类与兜底原则");
+      for (const s of d.completionGuidance.sourceRoutingTable || []) {
+        lines.push(`- **${s.mode}**（${s.sources}）：${s.rule}`);
+      }
+      for (const b of d.completionGuidance.routingBoundaries || []) {
+        lines.push(`- ${b}`);
+      }
+      lines.push("", "#### 各类来源「已完成」判定规则");
+      for (const j of d.completionGuidance.judgeCriteriaTable || []) {
+        lines.push(`- **${j.source}**：已完成—${j.done}｜保持/降级—${j.keepOrFallback}`);
+      }
+      lines.push("", "#### 对话内「完成引导」与底线", ...(d.completionGuidance.dialogGuideRules || []).map(r => `- ${r}`), ...(d.completionGuidance.bottomLines || []).map(r => `- ${r}`));
     }
   } else {
     const s = livingPrd.v1211Solution;
@@ -2272,7 +2318,7 @@ function applyRoute() {
     switchTopShellMode("living");
     document.title = activeLivingWsId === "ai-create"
       ? `TCLaw · AI创作工作台 PRD (${livingState.ver})`
-      : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : "1211"})`;
+      : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : livingState.ver})`;
     if (lightbox.open) lightbox.close();
     renderLivingView();
     if (livingDemoReady) postToDemo({ type: "demo:scene", screenId: livingState.screenId });
@@ -2437,7 +2483,7 @@ verSelect?.addEventListener("change", () => {
   }
   document.title = activeLivingWsId === "ai-create"
     ? `TCLaw · AI创作工作台 PRD (${livingState.ver})`
-    : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : "1211"})`;
+    : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : livingState.ver})`;
   renderLivingView();
   syncLivingHash();
 });
@@ -2499,7 +2545,7 @@ livingChangesListEl?.addEventListener("click", e => {
       livingState.hoverPinId = "";
       document.title = activeLivingWsId === "ai-create"
         ? `TCLaw · AI创作工作台 PRD (${livingState.ver})`
-        : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : "1211"})`;
+        : `TCLaw · 行动工作台 PRD (${livingState.ver === "1218-v0.1" ? "1218 V0.1" : livingState.ver})`;
       renderLivingView();
       syncLivingHash();
     }
