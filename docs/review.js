@@ -51,7 +51,6 @@ const stageScaleLabel = document.querySelector("#stage-scale-label");
 const stageZoomOutBtn = document.querySelector("#stage-zoom-out");
 const stageZoomInBtn = document.querySelector("#stage-zoom-in");
 const stageZoomFitBtn = document.querySelector("#stage-zoom-fit");
-const livingZoomLightboxBtn = document.querySelector("#living-zoom-lightbox");
 const stageCanvas = document.querySelector("#living-stage-canvas");
 const stageInner = document.querySelector("#stage-inner");
 const stageFrameBox = document.querySelector("#stage-frame-box");
@@ -952,7 +951,6 @@ function renderLivingScreenTabs() {
   if (!livingScreenSelect) return;
   livingScreenSelect.replaceChildren();
   const activeScreen = currentLivingScreen();
-  if (livingZoomLightboxBtn) livingZoomLightboxBtn.hidden = !activeScreen?.image;
   for (const screen of livingPrd.screens) {
     if (screen.verOnly && screen.verOnly !== livingState.ver) continue;
     const opt = document.createElement("option");
@@ -2606,12 +2604,6 @@ livingCopyPageBtn?.addEventListener("click", async () => {
     livingCopyPageBtn.textContent = "复制当前页给 AI";
     livingCopyPageBtn.classList.remove("is-copied");
   }, 1600);
-});
-
-livingZoomLightboxBtn?.addEventListener("click", () => {
-  const screen = currentLivingScreen();
-  if (!screen?.image) return;
-  openLightboxFor(screen.image, `1211 设计图 · ${screen.title}`);
 });
 
 stageCanvas.addEventListener("click", event => {
