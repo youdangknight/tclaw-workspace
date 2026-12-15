@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TCLaw 行动工作台 · PRD</title>
-  <link rel="stylesheet" href="review.css?v=20261214a">
+  <link rel="stylesheet" href="review.css?v=20261214e">
   <script src="versions.js?v=20261214a" defer></script>
-  <script src="action-prd-data.js?v=20261214d" defer></script>
+  <script src="action-prd-data.js?v=20261215a" defer></script>
   <script src="ai-create-prd-data.js?v=20261214a" defer></script>
-  <script src="review.js?v=20261214c" defer></script>
+  <script src="review.js?v=20261215a" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -23,6 +23,9 @@
           <span class="crumb-group" id="crumb-group">工作台</span>
           <span class="crumb-sep" aria-hidden="true">/</span>
           <span class="crumb-item" id="crumb-item">行动工作台</span>
+          <svg class="crumb-caret" viewBox="0 0 12 12" fill="none" width="12" height="12" aria-hidden="true">
+            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </summary>
         <nav id="workspace-nav" class="workspace-menu-list" aria-label="选择工作台">
           <button type="button" class="workspace-option" data-workspace="action" data-group="工作台" aria-pressed="true">行动工作台</button>
@@ -37,7 +40,7 @@
     </div>
 
     <div class="living-controls" id="living-controls">
-      <div id="ver-switch" class="ver-switch" role="group" aria-label="版本切换"></div>
+      <select id="ver-select" class="ver-select" aria-label="版本切换"></select>
       <button type="button" id="toggle-living-docs" class="dir-toggle-btn" aria-pressed="true" aria-label="收起文档" title="收起文档">
         <svg viewBox="0 0 16 16" fill="none" width="15" height="15" aria-hidden="true">
           <rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.35"/>
