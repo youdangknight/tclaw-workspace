@@ -9,7 +9,7 @@ function latestLivingVer(prd) {
 const LIVING_CONFIGS = {
   action: {
     data: window.ACTION_LIVING_PRD,
-    frameSrc: "action-1211-demo.html?v=20261221a",
+    frameSrc: "action-1211-demo.html?v=20261221b",
     defaultVer: "1218-v0.1",
     group: "工作台",
     titlePrefix: "行动工作台 PRD",
@@ -429,37 +429,57 @@ function svgV1218ArchiveFlow() {
 function svgV1218CreateToolFlow() {
   return `
     <div class="svg-flow-card">
-      <div class="svg-flow-title">流程图 · 对话自然语言创建待办（表单确认模式）</div>
-      <svg viewBox="0 0 640 124" aria-label="对话自然语言创建待办流程图">
+      <div class="svg-flow-title">流程图 · 对话自然语言创建待办（1225 主流程）</div>
+      <svg viewBox="0 0 420 510" aria-label="对话自然语言创建待办六步主流程图">
         <defs>
-          <marker id="arrCt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0 1 L8 5 L0 9 z" fill="#7c3aed"/>
+          <marker id="arrCt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L8 5 L0 9 z" fill="#64748b"/>
+          </marker>
+          <marker id="arrCtOk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L8 5 L0 9 z" fill="#059669"/>
           </marker>
         </defs>
-        <rect x="8" y="20" width="144" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
-        <text x="80" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">1. 自然语言输入</text>
-        <text x="80" y="56" text-anchor="middle" font-size="10" fill="#7c3aed">提醒我 / 帮我记 / 我要做</text>
-        <text x="80" y="70" text-anchor="middle" font-size="9.5" fill="#7c3aed">模型自主判断是否触发</text>
-        <line x1="152" y1="49" x2="174" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
-        <rect x="176" y="20" width="144" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. 提参预填与判重</text>
-        <text x="248" y="56" text-anchor="middle" font-size="10" fill="#475569">提炼标题 · 说明 · 日期</text>
-        <text x="248" y="70" text-anchor="middle" font-size="9.5" fill="#475569">缺项留空 · 查近7天相似</text>
-        <line x1="320" y1="49" x2="342" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
+        <rect x="16" y="10" width="388" height="56" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>
+        <text x="210" y="33" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">1. 用户在对话中输入建待办语句</text>
+        <text x="210" y="52" text-anchor="middle" font-size="10.5" fill="#7c3aed">（如：提醒我周五17点提交评审材料 / 帮我记个待办）</text>
+        <line x1="210" y1="66" x2="210" y2="85" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
-        <rect x="344" y="20" width="144" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
-        <text x="416" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 弹出待办表单卡</text>
-        <text x="416" y="56" text-anchor="middle" font-size="10" fill="#2563eb">核对或补填后点提交</text>
-        <text x="416" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">点取消或不提交即防误建</text>
-        <line x1="488" y1="49" x2="510" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
+        <rect x="16" y="88" width="388" height="56" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="210" y="111" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. 提取待办信息并检查近 7 天重复</text>
+        <text x="210" y="130" text-anchor="middle" font-size="10.5" fill="#475569">提炼：待办标题、补充说明、截止日期（年/月/日）</text>
+        <line x1="210" y1="144" x2="210" y2="163" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
-        <rect x="512" y="20" width="120" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
-        <text x="572" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 入列与双端联动</text>
-        <text x="572" y="56" text-anchor="middle" font-size="10" fill="#047857">卡片折叠为「内容已提交」</text>
-        <text x="572" y="70" text-anchor="middle" font-size="9.5" fill="#047857">全页与侧栏置顶 · 计数+1</text>
+        <rect x="16" y="166" width="388" height="68" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+        <text x="210" y="189" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">3. 对话中弹出「待办表单卡片」</text>
+        <text x="210" y="207" text-anchor="middle" font-size="10.5" fill="#1d4ed8">• 已提取字段自动预填，缺失字段留空</text>
+        <text x="210" y="223" text-anchor="middle" font-size="10.5" fill="#1d4ed8">• 近 7 天有相似任务时，副标题提示《已有待办名》</text>
+        <line x1="210" y1="234" x2="210" y2="253" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
-        <text x="8" y="106" font-size="10.5" fill="#64748b">* 复用现有 Agent UI 表单组件；近 7 天有相似任务时在副标题软提示；提交失败保留已填内容可重试。</text>
+        <rect x="56" y="256" width="308" height="44" rx="22" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+        <text x="210" y="282" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">4. 用户在表单卡片中确认或补填</text>
+
+        <path d="M 145 300 L 145 312 L 91 312 L 91 341" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrCt)"/>
+        <rect x="42" y="317" width="98" height="17" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="91" y="329" text-anchor="middle" font-size="9.5" fill="#475569">取消 / 不操作</text>
+
+        <rect x="16" y="344" width="150" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="91" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">不创建待办</text>
+        <text x="91" y="389" text-anchor="middle" font-size="10" fill="#64748b">防误建 · 工作台无变化</text>
+
+        <path d="M 275 300 L 275 312 L 293 312 L 293 341" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#arrCtOk)"/>
+        <rect x="212" y="317" width="162" height="17" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="293" y="329" text-anchor="middle" font-size="9.5" fill="#047857">核对 / 补填后点「提交内容」</text>
+
+        <rect x="182" y="344" width="222" height="62" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+        <text x="293" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">5. 创建成功 · 同步落库</text>
+        <text x="293" y="389" text-anchor="middle" font-size="10.5" fill="#047857">归入「手动添加 · 未解决」</text>
+        <line x1="293" y1="406" x2="293" y2="425" stroke="#059669" stroke-width="1.5" marker-end="url(#arrCtOk)"/>
+
+        <rect x="16" y="428" width="388" height="70" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+        <text x="210" y="451" text-anchor="middle" font-size="12.5" font-weight="700" fill="#166534">6. 双区域即时联动</text>
+        <text x="210" y="470" text-anchor="middle" font-size="10.5" fill="#15803d">• 对话区：表单卡收起为「内容已提交」（可展开查看）</text>
+        <text x="210" y="486" text-anchor="middle" font-size="10.5" fill="#15803d">• 工作台（侧栏 &amp; 全页）：新待办置顶插入，计数 +1</text>
       </svg>
     </div>
   `;
