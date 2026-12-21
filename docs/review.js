@@ -9,7 +9,7 @@ function latestLivingVer(prd) {
 const LIVING_CONFIGS = {
   action: {
     data: window.ACTION_LIVING_PRD,
-    frameSrc: "action-1211-demo.html",
+    frameSrc: "action-1211-demo.html?v=20261221a",
     defaultVer: "1218-v0.1",
     group: "工作台",
     titlePrefix: "行动工作台 PRD",
@@ -124,6 +124,7 @@ const EXT_GUTTER = 24;
 
 let viewMode = "living"; // "living" | "legacy"
 let livingDemoReady = false;
+let pendingDemoScene = "";
 let reportedAnchors = [];
 let lastComputedScale = 1;
 let livingState = {
@@ -428,8 +429,8 @@ function svgV1218ArchiveFlow() {
 function svgV1218CreateToolFlow() {
   return `
     <div class="svg-flow-card">
-      <div class="svg-flow-title">流程图 · 对话自然语言一键创建待办流转</div>
-      <svg viewBox="0 0 640 124" aria-label="对话一键创建待办流程图">
+      <div class="svg-flow-title">流程图 · 对话自然语言创建待办（表单确认模式）</div>
+      <svg viewBox="0 0 640 124" aria-label="对话自然语言创建待办流程图">
         <defs>
           <marker id="arrCt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 1 L8 5 L0 9 z" fill="#7c3aed"/>
@@ -438,27 +439,27 @@ function svgV1218CreateToolFlow() {
         <rect x="8" y="20" width="144" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
         <text x="80" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">1. 自然语言输入</text>
         <text x="80" y="56" text-anchor="middle" font-size="10" fill="#7c3aed">提醒我 / 帮我记 / 我要做</text>
-        <text x="80" y="70" text-anchor="middle" font-size="9.5" fill="#7c3aed">纯提问与指派他人不触发</text>
+        <text x="80" y="70" text-anchor="middle" font-size="9.5" fill="#7c3aed">模型自主判断是否触发</text>
         <line x1="152" y1="49" x2="174" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
         <rect x="176" y="20" width="144" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. 判重与信息提取</text>
-        <text x="248" y="56" text-anchor="middle" font-size="10" fill="#475569">提炼标题 · 截止按年/月/日</text>
-        <text x="248" y="70" text-anchor="middle" font-size="9.5" fill="#475569">命中已有任务先提示关联</text>
+        <text x="248" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. 提参预填与判重</text>
+        <text x="248" y="56" text-anchor="middle" font-size="10" fill="#475569">提炼标题 · 说明 · 日期</text>
+        <text x="248" y="70" text-anchor="middle" font-size="9.5" fill="#475569">缺项留空 · 查近7天相似</text>
         <line x1="320" y1="49" x2="342" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
         <rect x="344" y="20" width="144" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
-        <text x="416" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 自动创建待办</text>
-        <text x="416" y="56" text-anchor="middle" font-size="10" fill="#2563eb">归入「手动添加 · 未解决」</text>
-        <text x="416" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">同消息不重复建单</text>
+        <text x="416" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">3. 弹出待办表单卡</text>
+        <text x="416" y="56" text-anchor="middle" font-size="10" fill="#2563eb">核对或补填后点提交</text>
+        <text x="416" y="70" text-anchor="middle" font-size="9.5" fill="#2563eb">点取消或不提交即防误建</text>
         <line x1="488" y1="49" x2="510" y2="49" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrCt)"/>
 
         <rect x="512" y="20" width="120" height="58" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
-        <text x="572" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 回执卡与同步</text>
-        <text x="572" y="56" text-anchor="middle" font-size="10" fill="#047857">支持「查看 / 撤销」</text>
-        <text x="572" y="70" text-anchor="middle" font-size="9.5" fill="#047857">全页与侧栏计数即时+1</text>
+        <text x="572" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">4. 入列与双端联动</text>
+        <text x="572" y="56" text-anchor="middle" font-size="10" fill="#047857">卡片折叠为「内容已提交」</text>
+        <text x="572" y="70" text-anchor="middle" font-size="9.5" fill="#047857">全页与侧栏置顶 · 计数+1</text>
 
-        <text x="8" y="106" font-size="10.5" fill="#64748b">* 无需切换工作台或打开弹窗即可口语记单；创建失败时保留用户原话并提示重试。</text>
+        <text x="8" y="106" font-size="10.5" fill="#64748b">* 复用现有 Agent UI 表单组件；近 7 天有相似任务时在副标题软提示；提交失败保留已填内容可重试。</text>
       </svg>
     </div>
   `;
@@ -1147,7 +1148,7 @@ function renderSidebarContent() {
         <div class="sol-head"><h3>二、特性 1 · 对话自然语言一键创建待办</h3></div>
         <p class="sol-lead">${esc(d.toolSpec.summary)}</p>
         ${svgV1218CreateToolFlow()}
-        <div class="sol-sub">触发与防误建边界</div>
+        <div class="sol-sub">意图路由与触发边界（模型原生判断）</div>
         <div class="table-wrap">
           <table class="prd-table">
             <thead><tr><th>判定类型</th><th>典型用户表达</th><th>系统行为</th></tr></thead>
@@ -1624,7 +1625,7 @@ function buildLivingAiPacket() {
       lines.push(`- **${r.dim}**：1218「${r.v1218}」 → 1225「${r.v1225}」`);
     }
     if (d.toolSpec) {
-      lines.push("", "### 对话自然语言一键创建待办", d.toolSpec.summary, "", "触发与防误建边界：");
+      lines.push("", "### 对话自然语言一键创建待办", d.toolSpec.summary, "", "意图路由与触发边界（模型原生判断）：");
       for (const row of d.toolSpec.triggerMatrix || []) {
         lines.push(`- **${row.type}**：${row.examples} → ${row.behavior}`);
       }
@@ -1632,7 +1633,7 @@ function buildLivingAiPacket() {
       for (const p of d.toolSpec.extractRules || []) {
         lines.push(`- **${p.item}**（${p.req}）：${p.rule}`);
       }
-      lines.push("", `防重与回执：${d.toolSpec.dedupAndReceipt}`);
+      lines.push("", `表单交互与防重规则：${d.toolSpec.dedupAndReceipt}`);
     }
   } else if (livingState.ver === "1218-v0.1") {
     const d = livingPrd.v1218Solution;
@@ -2405,13 +2406,19 @@ window.addEventListener("message", event => {
       postToDemo({ type: "demo:version", version: livingState.ver });
       postToDemo({ type: "demo:annotate", on: livingState.annotate });
       if (livingState.screenId !== livingPrd.screens[0].id) {
+        pendingDemoScene = livingState.screenId;
         postToDemo({ type: "demo:scene", screenId: livingState.screenId });
       } else {
+        pendingDemoScene = "";
         postToDemo({ type: "demo:measure" });
       }
       return;
     }
     if (d.type === "demo:anchors") {
+      if (pendingDemoScene) {
+        if (d.screenId !== pendingDemoScene) return;
+        pendingDemoScene = "";
+      }
       const matchesAnnotationViewport = d.viewport?.w === PROTO_W && d.viewport?.h === PROTO_H;
       reportedAnchors = matchesAnnotationViewport && Array.isArray(d.anchors) ? d.anchors : [];
       if (d.screenId && livingPrd.screens.some(s => s.id === d.screenId) && d.screenId !== livingState.screenId) {

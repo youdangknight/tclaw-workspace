@@ -441,6 +441,119 @@
     .todo-receipt-actions { display: flex; gap: 6px; margin-top: 7px; }
     .msg-ai-actions { display: flex; gap: 6px; margin-top: 8px; }
 
+    /* Agent UI 表单填写 + 操作卡片（复刻现有设计组件） */
+    .agent-form-card {
+      width: min(460px, 100%);
+      border: 1px solid #e4e4e7;
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 4px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .agent-form-card.is-collapsed { background: #fafafa; }
+    .af-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .af-title { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+    .af-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+    .af-toggle-btn { font-size: 11.5px; color: var(--muted); padding: 1px 6px; border-radius: 5px; flex: none; }
+    .af-toggle-btn:hover { background: #f4f4f6; color: var(--ink); }
+    .af-dup-tip {
+      margin-top: 8px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .af-body { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .af-field { display: flex; flex-direction: column; gap: 4px; }
+    .af-label { font-size: 11.5px; font-weight: 600; color: #27272a; }
+    .af-req { color: #ef4444; margin-left: 2px; }
+    .af-input-wrap { position: relative; }
+    .af-input, .af-textarea, .af-date {
+      width: 100%;
+      border: 1px solid #e4e4e7;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 6px 9px;
+      outline: none;
+      font-family: inherit;
+    }
+    .af-input { padding-right: 46px; }
+    .af-textarea { min-height: 60px; resize: vertical; padding-bottom: 18px; }
+    .af-input:focus, .af-textarea:focus, .af-date:focus { border-color: #18181b; box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.08); }
+    .af-input.is-error { border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1); }
+    .af-input.is-readonly, .af-textarea.is-readonly, .af-date.is-readonly {
+      background: #f4f4f6;
+      color: #52525b;
+      border-color: #ececef;
+      cursor: default;
+    }
+    .af-count {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10.5px;
+      color: #a1a1aa;
+      pointer-events: none;
+    }
+    .af-count.is-bottom { top: auto; bottom: 5px; transform: none; }
+    .af-error { font-size: 11px; color: #dc2626; line-height: 1.3; }
+    .af-foot { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 12px; }
+    .af-btn-ghost {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #e4e4e7;
+      background: #fff;
+      color: #3f3f46;
+      font-size: 11.5px;
+    }
+    .af-btn-ghost:hover { background: #f4f4f6; color: var(--ink); }
+    .af-btn-primary {
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid #18181b;
+      background: #18181b;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .af-btn-primary:hover { background: #27272a; }
+    .af-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e4e4e7;
+      font-size: 11.5px;
+      color: #15803d;
+    }
+    .af-status-bar.is-cancelled { color: var(--muted); }
+    .af-status-left { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+    .af-locate-btn {
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid #d4d4d8;
+      background: #fff;
+      color: var(--ink);
+      font-size: 11px;
+    }
+    .af-locate-btn:hover { background: #f4f4f6; }
+    .cwb-card.is-flash {
+      border-color: #7c3aed;
+      background: #faf8ff;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.16);
+      transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+
     .composer-wrap { padding: 8px 18px 14px; display: flex; justify-content: center; }
     .composer-box {
       position: relative;
@@ -733,7 +846,8 @@
             <form class="composer-box" id="composer-form" data-prd="v1225-chat-create">
               <div class="quick-prompts" id="quick-prompts" hidden>
                 <button type="button" class="quick-prompt-chip" data-fill-prompt="提醒我周五17点提交评审材料">试试：提醒我周五17点提交评审材料</button>
-                <button type="button" class="quick-prompt-chip" data-fill-prompt="帮我记一下明天核对季度预算">帮我记一下明天核对季度预算</button>
+                <button type="button" class="quick-prompt-chip" data-fill-prompt="帮我记个待办">缺信息补填：帮我记个待办</button>
+                <button type="button" class="quick-prompt-chip" data-fill-prompt="提醒我处理整体验收延期">相似提醒：提醒我处理整体验收延期</button>
               </div>
               <textarea id="composer-input" placeholder="@ 指定技能和知识库， / 调用快捷指令"></textarea>
               <div class="composer-foot">
@@ -1218,7 +1332,7 @@
       $("btn-full-archive").hidden = !is1218;
       $("quick-prompts").hidden = !is1225;
       $("chat-welcome-tip").textContent = is1225
-        ? "可输入「提醒我明天交周报」一键创建待办，或点右侧工作台任务推进处理。"
+        ? "可输入「提醒我周五17点提交评审材料」或「帮我记个待办」体验对话表单建待办，或点右侧工作台任务推进处理。"
         : "可点击右侧「行动工作台」卡片将任务带入对话处理。";
     }
 
@@ -1346,7 +1460,7 @@
         if (!isResolved && !markedAct) { markedAct = true; prdAct = 'data-prd="side-card-actions"'; }
         else if (isResolved && !markedRes) { markedRes = true; prdAct = 'data-prd="side-reopen"'; }
         return `
-          <article class="cwb-card ${isResolved ? "is-resolved" : ""}">
+          <article class="cwb-card ${isResolved ? "is-resolved" : ""} ${state.flashTaskId === t.id ? "is-flash" : ""}" data-cwb-task-id="${esc(t.id)}">
             <div class="task-card-head">
               <span class="spark-icon">✦</span>
               <h4 class="task-title">${esc(t.title)}</h4>
@@ -1375,6 +1489,74 @@
       $("cwb-source-select").value = f.source;
     }
 
+    function renderTodoFormCard(m) {
+      const f = m.todoForm;
+      const isPending = f.status === "pending";
+      const isSubmitted = f.status === "submitted";
+      const isCancelled = f.status === "cancelled";
+      const showFields = isPending || (isSubmitted && f.expanded);
+      const readonlyAttr = isPending ? "" : "readonly disabled";
+      const roClass = isPending ? "" : "is-readonly";
+      const titleLen = (f.title || "").length;
+      const descLen = (f.description || "").length;
+      const subText = f.similarTaskTitle
+        ? "已为你提取待办信息，请核对或补填后点击「提交内容」入列。"
+        : "请核对或补填以下信息，提交后将加入行动工作台（手动添加 · 未解决）。";
+      return `
+        <div class="agent-form-card ${!showFields ? "is-collapsed" : ""}" data-af-card="${esc(f.id)}">
+          <div class="af-head">
+            <div>
+              <div class="af-title">${esc(isSubmitted ? "创建待办" : isCancelled ? "创建待办" : "创建待办")}</div>
+              ${showFields ? `<div class="af-sub">${esc(subText)}</div>` : ""}
+            </div>
+            ${isSubmitted ? `<button type="button" class="af-toggle-btn" data-af-toggle="${esc(f.id)}">${f.expanded ? "收起" : "展开"}</button>` : ""}
+          </div>
+          ${showFields && f.similarTaskTitle ? `<div class="af-dup-tip">提示：近 7 天已有相似待办《${esc(f.similarTaskTitle)}》，请确认是否仍需新建。</div>` : ""}
+          ${showFields ? `
+            <div class="af-body">
+              <div class="af-field">
+                <label class="af-label">待办标题<span class="af-req">*</span></label>
+                <div class="af-input-wrap">
+                  <input type="text" class="af-input ${roClass} ${f.errorMsg ? "is-error" : ""}" maxlength="200" data-af-id="${esc(f.id)}" data-af-field="title" value="${esc(f.title || "")}" placeholder="请输入需要办理的事项" ${readonlyAttr}>
+                  <span class="af-count" data-af-count="${esc(f.id)}:title">${titleLen}/200</span>
+                </div>
+                ${f.errorMsg ? `<div class="af-error">${esc(f.errorMsg)}</div>` : ""}
+              </div>
+              <div class="af-field">
+                <label class="af-label">补充说明</label>
+                <div class="af-input-wrap">
+                  <textarea class="af-textarea ${roClass}" maxlength="600" data-af-id="${esc(f.id)}" data-af-field="description" placeholder="选填：记录背景、时间点或注意事项" ${readonlyAttr}>${esc(f.description || "")}</textarea>
+                  <span class="af-count is-bottom" data-af-count="${esc(f.id)}:description">${descLen}/600</span>
+                </div>
+              </div>
+              <div class="af-field">
+                <label class="af-label">截止日期</label>
+                <input type="date" class="af-date ${roClass}" data-af-id="${esc(f.id)}" data-af-field="deadline" value="${esc(f.deadline || "")}" ${readonlyAttr}>
+              </div>
+            </div>
+          ` : ""}
+          ${isPending ? `
+            <div class="af-foot">
+              <button type="button" class="af-btn-ghost" data-af-clear="${esc(f.id)}">清空内容</button>
+              <button type="button" class="af-btn-ghost" data-af-cancel="${esc(f.id)}">取消</button>
+              <button type="button" class="af-btn-primary" data-af-submit="${esc(f.id)}">提交内容</button>
+            </div>
+          ` : ""}
+          ${isSubmitted ? `
+            <div class="af-status-bar">
+              <span class="af-status-left">✓ 内容已提交${f.title ? ` · ${esc(f.title)}` : ""}</span>
+              ${f.createdTodoId ? `<button type="button" class="af-locate-btn" data-af-locate="${esc(f.createdTodoId)}">在右侧查看</button>` : ""}
+            </div>
+          ` : ""}
+          ${isCancelled ? `
+            <div class="af-status-bar is-cancelled">
+              <span class="af-status-left">↩ 操作已取消（未创建待办）</span>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
     function renderChatArea() {
       const hasMsg = state.messages.length > 0;
       $("chat-welcome").hidden = hasMsg;
@@ -1386,8 +1568,9 @@
         const todoObj = m.createdTodoId ? state.tasks.find(x => x.id === m.createdTodoId) : null;
         return `
           <div class="msg-ai">
-            ${m.toolTrace ? `<div class="tool-trace">⚙ Use tool · ${esc(m.toolTrace)}</div>` : `<div class="step-collapse">⌄ 查看其他 2 个步骤</div>`}
-            <div>${esc(m.text).replace(/\n/g, "<br>")}</div>
+            ${m.toolTrace ? `<div class="tool-trace">⚙ Use tool · ${esc(m.toolTrace)}</div>` : (m.hideStep ? "" : `<div class="step-collapse">⌄ 查看其他 2 个步骤</div>`)}
+            ${m.text ? `<div>${esc(m.text).replace(/\n/g, "<br>")}</div>` : ""}
+            ${m.todoForm ? renderTodoFormCard(m) : ""}
             ${m.createdTodoId ? `
               <div class="todo-receipt">
                 <div class="todo-receipt-head">
@@ -1894,6 +2077,129 @@
         $("composer-input").focus();
         return;
       }
+      const afClear = e.target.closest("[data-af-clear]");
+      if (afClear) {
+        const msg = state.messages.find(x => x.todoForm?.id === afClear.dataset.afClear);
+        if (msg?.todoForm) {
+          msg.todoForm.title = "";
+          msg.todoForm.description = "";
+          msg.todoForm.deadline = "";
+          msg.todoForm.errorMsg = "";
+          renderChatArea();
+        }
+        return;
+      }
+      const afCancel = e.target.closest("[data-af-cancel]");
+      if (afCancel) {
+        const msg = state.messages.find(x => x.todoForm?.id === afCancel.dataset.afCancel);
+        if (msg?.todoForm) {
+          msg.todoForm.status = "cancelled";
+          msg.todoForm.errorMsg = "";
+          renderChatArea();
+          showToast("已取消创建待办");
+        }
+        return;
+      }
+      const afToggle = e.target.closest("[data-af-toggle]");
+      if (afToggle) {
+        const msg = state.messages.find(x => x.todoForm?.id === afToggle.dataset.afToggle);
+        if (msg?.todoForm) {
+          msg.todoForm.expanded = !msg.todoForm.expanded;
+          renderChatArea();
+        }
+        return;
+      }
+      const afLocate = e.target.closest("[data-af-locate]");
+      if (afLocate) {
+        const targetId = afLocate.dataset.afLocate;
+        state.cwbOpen = true;
+        if (state.cwbFilter.status === "resolved") state.cwbFilter.status = "all";
+        if (state.cwbFilter.source !== "all" && state.cwbFilter.source !== "手动添加") state.cwbFilter.source = "all";
+        state.flashTaskId = targetId;
+        renderAll();
+        document.querySelector(`[data-cwb-task-id="${CSS.escape(targetId)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        setTimeout(() => {
+          if (state.flashTaskId === targetId) { state.flashTaskId = ""; renderCwbList(); }
+        }, 2200);
+        return;
+      }
+      const afSubmit = e.target.closest("[data-af-submit]");
+      if (afSubmit) {
+        const msg = state.messages.find(x => x.todoForm?.id === afSubmit.dataset.afSubmit);
+        if (!msg?.todoForm) return;
+        const f = msg.todoForm;
+        const title = (f.title || "").trim();
+        if (!title) {
+          f.errorMsg = "请填写待办标题";
+          renderChatArea();
+          document.querySelector(`[data-af-id="${CSS.escape(f.id)}"][data-af-field="title"]`)?.focus();
+          return;
+        }
+        const desc = (f.description || "").trim();
+        const deadline = (f.deadline || "").trim();
+        const newId = "t" + Date.now();
+        state.tasks.unshift({
+          id: newId,
+          origin: "manual",
+          sourceTypes: ["手动添加"],
+          status: "open",
+          archived: false,
+          hasChat: false,
+          title,
+          summary: desc || "由对话表单创建",
+          progress: "",
+          goal: "完成该个人待办事项",
+          detail: desc || title,
+          time: "刚刚",
+          stamp: Date.now(),
+          deadline,
+          refs: []
+        });
+        f.title = title;
+        f.description = desc;
+        f.deadline = deadline;
+        f.errorMsg = "";
+        f.status = "submitted";
+        f.expanded = false;
+        f.createdTodoId = newId;
+        state.cwbOpen = true;
+        if (state.cwbFilter.status === "resolved") state.cwbFilter.status = "all";
+        if (state.cwbFilter.source !== "all" && state.cwbFilter.source !== "手动添加") state.cwbFilter.source = "all";
+        state.flashTaskId = newId;
+        state.messages.push({
+          role: "ai",
+          hideStep: true,
+          text: `已为你创建待办「${title}」并同步至行动工作台（手动添加 · 未解决）。`
+        });
+        renderAll();
+        $("chat-scroll").scrollTop = $("chat-scroll").scrollHeight;
+        document.querySelector(`[data-cwb-task-id="${CSS.escape(newId)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        setTimeout(() => {
+          if (state.flashTaskId === newId) { state.flashTaskId = ""; renderCwbList(); }
+        }, 2200);
+        showToast("已创建待办并同步到工作台");
+        return;
+      }
+    });
+
+    document.body.addEventListener("input", e => {
+      const fieldEl = e.target.closest("[data-af-field]");
+      if (!fieldEl) return;
+      const fid = fieldEl.dataset.afId;
+      const key = fieldEl.dataset.afField;
+      const msg = state.messages.find(x => x.todoForm?.id === fid);
+      if (!msg?.todoForm) return;
+      msg.todoForm[key] = fieldEl.value;
+      const limit = key === "title" ? 200 : key === "description" ? 600 : 0;
+      if (limit) {
+        const cntEl = document.querySelector(`[data-af-count="${CSS.escape(fid + ":" + key)}"]`);
+        if (cntEl) cntEl.textContent = `${fieldEl.value.length}/${limit}`;
+      }
+      if (key === "title" && msg.todoForm.errorMsg && fieldEl.value.trim()) {
+        msg.todoForm.errorMsg = "";
+        fieldEl.classList.remove("is-error");
+        fieldEl.closest(".af-field")?.querySelector(".af-error")?.remove();
+      }
     });
 
     $("cwb-status-group").addEventListener("click", e => {
@@ -1918,21 +2224,74 @@
     });
 
     function parseTodoFromText(text) {
-      const triggers = ["提醒我", "帮我记", "记录一下", "待办", "我要做"];
-      if (!triggers.some(k => text.includes(k))) return null;
-      let clean = text
-        .replace(/^(请)?(帮我)?(记录一下|记一下|提醒我|添加待办|记个待办)[:：，,\s]*/g, "")
+      const raw = (text || "").trim();
+      if (!raw) return { kind: "chat" };
+      if (/^(每天|每周|每月|工作日|每[一二三四五六日天]|定期)/.test(raw) || /(每天|每周|每月|工作日).*(提醒|汇总|发送|生成)/.test(raw)) {
+        return { kind: "cron" };
+      }
+      const isConsult = /(怎么写|如何|为什么|是什么|帮我写|帮我查|？|\?)/.test(raw);
+      const triggers = ["提醒我", "帮我记", "记录一下", "记个待办", "添加待办", "我要做"];
+      if (isConsult && !triggers.some(k => raw.includes(k))) return { kind: "chat" };
+      if (!triggers.some(k => raw.includes(k))) return { kind: "chat" };
+
+      let clean = raw
+        .replace(/^(请)?(帮我)?(记录一下|记一下|提醒我|添加待办|记个待办|记个|记一件事)[:：，,\s]*/g, "")
         .replace(/^我要做[:：，,\s]*/g, "")
         .trim();
-      let deadline = "";
-      const dlMatch = clean.match(/(今天|明天|后天|周[一二三四五六日天]\d*点?)/);
-      if (dlMatch) {
-        deadline = dlMatch[1];
-        clean = clean.replace(dlMatch[0], "").replace(/^[前去]\s*/, "").trim();
+
+      if (!clean || /^(这个|一个|一条|个)?(待办|事项|事情|任务)?$/.test(clean)) {
+        return { kind: "todo", title: "", description: "", deadline: "", similarTaskTitle: "" };
       }
+
+      let deadline = "";
+      let timeHint = "";
+      const isoMatch = clean.match(/(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) {
+        deadline = isoMatch[1];
+        clean = clean.replace(isoMatch[1], "").trim();
+      } else {
+        const dlMap = [
+          { re: /今天/, date: "2026-12-21" },
+          { re: /明天/, date: "2026-12-22" },
+          { re: /后天/, date: "2026-12-23" },
+          { re: /周五|星期五/, date: "2026-12-25" },
+          { re: /周四|星期四/, date: "2026-12-24" },
+          { re: /周三|星期三/, date: "2026-12-23" },
+          { re: /周二|星期二/, date: "2026-12-22" },
+          { re: /周一|星期一/, date: "2026-12-21" }
+        ];
+        for (const item of dlMap) {
+          const m = clean.match(item.re);
+          if (m) {
+            deadline = item.date;
+            timeHint += m[0];
+            clean = clean.replace(m[0], "").trim();
+            break;
+          }
+        }
+      }
+      const clockMatch = clean.match(/(\d{1,2}[:点]\d{0,2}分?)/);
+      if (clockMatch) {
+        timeHint += clockMatch[1];
+        clean = clean.replace(clockMatch[0], "").trim();
+      }
+      clean = clean.replace(/^(前|去|在|之前|的时候)\s*/, "").trim();
+      const title = clean;
+      const description = timeHint ? `${timeHint}前${title || "完成该待办"}` : "";
+
+      const keywords = ["整体验收", "延期", "显示器", "联调", "报销", "纪要", "预算", "周报"];
+      const hit = activeTasksForVersion().filter(t => !t.archived).find(t => {
+        if (!title) return false;
+        if (t.title.includes(title) || title.includes(t.title)) return true;
+        return keywords.some(k => title.includes(k) && t.title.includes(k));
+      });
+
       return {
-        title: clean || text.slice(0, 24),
-        deadline
+        kind: "todo",
+        title,
+        description,
+        deadline,
+        similarTaskTitle: hit ? hit.title : ""
       };
     }
 
@@ -1946,38 +2305,38 @@
       state.messages.push({ role: "user", text: txt, time: "刚刚" });
       $("composer-input").value = "";
 
-      const parsed = has1225() ? parseTodoFromText(txt) : null;
-      if (parsed) {
-        const newId = "t" + Date.now();
-        state.tasks.unshift({
-          id: newId,
-          origin: "manual",
-          sourceTypes: ["手动添加"],
-          status: "open",
-          archived: false,
-          hasChat: false,
-          title: parsed.title,
-          summary: "由对话自然语言一键创建",
-          progress: "",
-          goal: "完成该个人待办事项",
-          detail: txt,
-          time: "刚刚",
-          stamp: Date.now(),
-          deadline: parsed.deadline,
-          refs: []
-        });
-        state.cwbOpen = true;
+      const parsed = has1225() ? parseTodoFromText(txt) : { kind: "legacy" };
+      if (parsed.kind === "todo") {
         state.messages.push({
           role: "ai",
-          toolTrace: "create_todo",
-          text: `已识别为待办指令，调用原生工具为你创建待办并同步到工作台：`,
-          createdTodoId: newId
+          toolTrace: "action_workbench_create_todo → render_form",
+          text: parsed.title
+            ? "已识别到记待办意图，请核对以下表单内容后提交："
+            : "已识别到记待办意图，但缺少具体事项，请补充以下表单后提交：",
+          todoForm: {
+            id: "f" + Date.now(),
+            status: "pending",
+            expanded: false,
+            title: parsed.title,
+            description: parsed.description,
+            deadline: parsed.deadline,
+            similarTaskTitle: parsed.similarTaskTitle,
+            errorMsg: "",
+            createdTodoId: ""
+          }
+        });
+      } else if (parsed.kind === "cron") {
+        state.messages.push({
+          role: "ai",
+          hideStep: true,
+          text: "这是周期性提醒，将交由「定时任务」模块处理，不创建单次待办。"
         });
       } else {
         state.messages.push({
           role: "ai",
+          hideStep: has1225(),
           text: has1225()
-            ? "收到。如需要记录待办，可以直接说「提醒我明天提交周报」或「帮我记一下我要核对季度预算」，我将直接调用 create_todo 工具写入工作台。"
+            ? "收到。如需要记录单次个人待办，可以直接说「提醒我周五17点提交评审材料」或「帮我记个待办」，我会在对话中弹出待办表单卡片供你确认或补填。"
             : "收到（当前版本支持从工作台将任务「添加到对话」后在会话里推进；对话直接创建待办将在 1225 版本接入）。"
         });
       }
