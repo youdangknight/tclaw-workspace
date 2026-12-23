@@ -1202,8 +1202,8 @@ function renderSidebarContent() {
         <div class="sol-head"><h3>三、核心回归用例与评测集</h3></div>
         ${d.toolSpec.evalSummary ? `<p class="sol-lead" style="margin-bottom:8px">${esc(d.toolSpec.evalSummary)}</p>` : ""}
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-          <a href="assets/v1225-create-todo-eval-dataset.json" download style="display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;text-decoration:none">下载 32 条评测集 (JSON)</a>
-          <a href="assets/v1225-create-todo-eval-dataset.csv" download style="display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;text-decoration:none">下载 32 条评测集 (CSV/Excel)</a>
+          <a href="assets/v1225-create-todo-eval-dataset.json" download style="display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;text-decoration:none">下载 54 条评测集 (JSON)</a>
+          <a href="assets/v1225-create-todo-eval-dataset.csv" download style="display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;text-decoration:none">下载 54 条评测集 (CSV/Excel)</a>
         </div>
         <div class="table-wrap">
           <table class="prd-table">

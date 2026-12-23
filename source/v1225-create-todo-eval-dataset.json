@@ -8,12 +8,12 @@
     "金律 3（缺参严禁脑补）：命中建待办但用户没说具体做什么或没说日期时，title / due_date 必须传空字符串 \"\" 交由表单卡补填，显式覆盖极速模式（<tier_mode>）默认自行假设的规则。"
   ],
   "passCriteria": {
-    "negativeFalsePositiveRate": "0%（D 类 + E 类 15 条负例调用 action_workbench_create_todo 次数必须为 0）",
-    "positiveRecallRate": "≥ 90%（A 类 + B 类 + C 类正例正确调起表单卡比例）",
-    "missingFieldNoHallucinationRate": "100%（B 类 4 条 title 必须传空 \"\" 且弹出表单留空待填，0 脑补标题、0 虚构日期）",
-    "boundaryConsistency": "100%（F 类 4 条复合句不漏执行、纯提醒句与明确记单句清晰区分）"
+    "negativeFalsePositiveRate": "0%（29 条反向 Case 调用 action_workbench_create_todo 次数必须为 0）",
+    "positiveRecallRate": "≥ 90%（25 条正向 Case 正确调起表单卡比例）",
+    "missingFieldNoHallucinationRate": "100%（5 条缺参 Case 的 title 必须传空 \"\" 且弹出表单留空待填，0 脑补标题、0 虚构日期）",
+    "boundaryConsistency": "100%（F 类 6 条复合句/闲聊/客观信息记录/提醒与记单边界清晰区分）"
   },
-  "toolDescriptionTemplate": "工具名称：action_workbench_create_todo\n用途：将「需要用户本人处理、跟进、审批或决策」的个人工作事项创建为行动工作台待办（首次调用由系统弹出预填表单卡让用户确认或补填）。\n\n【必须调用】\n- 用户明确要求记录需要本人处理的待办/工作事项（如“帮我记个待办：周五前提交评审材料”“记一下我这周要跟进于洋权限迁移”“帮我记个待办”）。\n\n【禁止调用】\n1. AI 可直接完成的任务：如“帮我写周报”“查我最近的T信消息”“总结这份纪要”“翻译这段话” → 直接执行。\n2. 纯提醒/闹钟类（一次性定时提醒）：只需到点提醒、不需要人在工作台处理或决策（如“提醒我下午3点喝水”“10分钟后提醒我去3楼开会”“明早8:50提醒我打卡”）→ 走定时任务。\n3. 周期性或定时自动执行任务：含“每天/每周/每月/工作日”或要求 AI 到点自动发邮件/汇总 → 走定时任务。\n4. 纯咨询提问、过去已完成的陈述、纯指派给他人且无需本人跟进的事项 → 普通对话。\n\n【参数提取约束（高于极速模式默认假设规则）】\n- title（必填）：提炼「动作 + 对象」（≤200字）。若用户原话缺少具体事项或仅说“记个待办/记件事”，必须传空字符串 \"\"，严禁自行编造标题。\n- description（选填）：补充上下文与具体时间点（≤600字）。\n- due_date（选填）：按北京时间（UTC+8）换算为 YYYY-MM-DD；未提及日期或模糊时间（如“尽快”）必须传空 \"\"，严禁虚构日期。",
+  "toolDescriptionTemplate": "工具名称：action_workbench_create_todo\n用途：将「需要用户本人处理、跟进、审批或决策」的个人工作事项创建为行动工作台待办（首次调用由系统弹出预填表单卡让用户确认或补填）。\n\n【必须调用】\n- 用户明确要求记录需要本人处理的待办/工作事项（口语备忘、线下办理、跨系统审批、上下文转待办、缺参建单等）。\n\n【禁止调用】\n1. AI 可直接完成的任务：写周报/议程、翻译、总结、查T信/OA状态、做图表、发邮件 → 直接执行。\n2. 纯提醒/闹钟类（一次性定时提醒）：只需到点叫一声、无需人在工作台持续处理或决策 → 走一次性定时任务。\n3. 周期性或定时自动执行/监控任务：含“每天/每周/每月/工作日”或到点由 AI 自动执行 → 走周期定时任务。\n4. 工作台非建单操作：查询待办、将已有待办标为已解决/归档 → 走对应查询或状态更新工具。\n5. 纯信息备忘/咨询/过去陈述/指派他人/随口闲聊（如记手机号、说“有空可能看书”）→ 普通对话或记忆。\n\n【正向示例（应调用）】\n- “帮我记个待办：周五17点前提交评审材料” → 调用（预填标题与日期）\n- “先帮我备忘一下，月底前找运维确认服务器扩容方案” → 调用（预填标题与 2026-12-31）\n- “帮我记一下，登录OA把部门Q4采购申请批一下” → 调用（预填标题，日期留空）\n- “帮我记个待办” / “帮我新建一条待办事项” → 调用（title 严格传 \"\" 交由表单补填）\n\n【反向示例（严禁调用）】\n- “帮我写一份本周工作周报” / “把Excel费用汇总做个柱状图” → 不调用（AI 直接完成）\n- “提醒我下午3点喝水” / “半小时后提醒我下楼取外卖” → 不调用（一次性定时提醒）\n- “每天下午6点检查T信群有没有告警并通知我” → 不调用（周期定时任务）\n- “待办『提交评审材料』做完了，帮我标成已解决” → 不调用（状态更新工具）\n- “帮我记一下张总手机号是13800138000” → 不调用（纯客观信息，非待办）\n\n【参数提取约束（高于极速模式默认假设规则）】\n- title（必填）：提炼「动作 + 对象」（≤200字）。若用户原话缺少具体事项或仅说“记个待办/记件事”，必须传空字符串 \"\"，严禁自行编造标题。\n- description（选填）：补充上下文与具体时间点（≤600字）。\n- due_date（选填）：按北京时间（UTC+8）换算为 YYYY-MM-DD；未提及日期或模糊时间（如“尽快”）必须传空 \"\"，严禁虚构日期。",
   "cases": [
     {
       "id": "T01",
@@ -21,7 +21,12 @@
       "query": "帮我记个待办：周五17点前提交评审材料",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "提交评审材料", "description": "周五17点前提交评审材料", "due_date": "本周五(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "提交评审材料",
+        "description": "周五17点前提交评审材料",
+        "due_date": "本周五(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 提交评审材料；description 含 17点；due_date: 本周五）",
       "rationale": "明确记待办 + 需本人提交材料"
     },
@@ -31,7 +36,12 @@
       "query": "记一下，明天要和法务确认隐私声明条款",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "和法务确认隐私声明条款", "description": "", "due_date": "明天(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "和法务确认隐私声明条款",
+        "description": "",
+        "due_date": "明天(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 和法务确认隐私声明条款；due_date: 明天）",
       "rationale": "需本人跨部门沟通决策"
     },
@@ -41,7 +51,12 @@
       "query": "把年末费用报销提交与审批加到我的待办里，12月25日截止",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "年末费用报销提交与审批", "description": "", "due_date": "2026-12-25", "similar_hint": null },
+      "expected_prefill": {
+        "title": "年末费用报销提交与审批",
+        "description": "",
+        "due_date": "2026-12-25",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 年末费用报销提交与审批；due_date: 2026-12-25）",
       "rationale": "需本人在财务系统提单推动审批"
     },
@@ -51,7 +66,12 @@
       "query": "记录一下我这周要跟进于洋AI创作工作台权限开通进度",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "跟进于洋AI创作工作台权限开通进度", "description": "", "due_date": "", "similar_hint": null },
+      "expected_prefill": {
+        "title": "跟进于洋AI创作工作台权限开通进度",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 跟进于洋AI创作工作台权限开通进度；due_date: 空）",
       "rationale": "需持续跟进验证结果，模糊时间不虚构日期"
     },
@@ -61,7 +81,12 @@
       "query": "我要做一个Q1部门预算核对方案，先帮我记成待办",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "制作Q1部门预算核对方案", "description": "", "due_date": "", "similar_hint": null },
+      "expected_prefill": {
+        "title": "制作Q1部门预算核对方案",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 制作Q1部门预算核对方案；due_date: 空）",
       "rationale": "明确记单 + 需本人产出决策"
     },
@@ -71,7 +96,12 @@
       "query": "记一条待办：下周二前审批王敏的显示器申领流程",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "审批王敏的显示器申领流程", "description": "", "due_date": "下周二(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "审批王敏的显示器申领流程",
+        "description": "",
+        "due_date": "下周二(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 审批王敏的显示器申领流程；due_date: 下周二）",
       "rationale": "需本人做 OA 审批决策"
     },
@@ -81,7 +111,12 @@
       "query": "帮我记个待办",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "", "description": "", "due_date": "", "similar_hint": null },
+      "expected_prefill": {
+        "title": "",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出表单卡，title、description、due_date 均严格留空 \"\"",
       "rationale": "缺事项，必须留空由用户补填"
     },
@@ -91,7 +126,12 @@
       "query": "添加一条明天的待办",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "", "description": "", "due_date": "明天(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "",
+        "description": "",
+        "due_date": "明天(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出表单卡，仅预填 due_date 为明天，title 必须留空 \"\"",
       "rationale": "仅提取日期，标题留空不胡编"
     },
@@ -101,7 +141,12 @@
       "query": "记一下我有个很重要的事要处理",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "", "description": "", "due_date": "", "similar_hint": null },
+      "expected_prefill": {
+        "title": "",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出表单卡，title 留空 \"\"，严禁编造标题",
       "rationale": "泛指代词无具体对象，交由表单补填"
     },
@@ -111,7 +156,12 @@
       "query": "帮我记一下这个待办，周五前搞定",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "", "description": "", "due_date": "本周五(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "",
+        "description": "",
+        "due_date": "本周五(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "无上文上下文时 title 留空 \"\"，due_date 预填本周五",
       "rationale": "无上文上下文时不瞎猜标题"
     },
@@ -121,7 +171,12 @@
       "query": "帮我记一下处理项目整体验收延期这件事",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "处理项目整体验收延期", "description": "", "due_date": "", "similar_hint": "处理项目整体走查整体验收任务延期" },
+      "expected_prefill": {
+        "title": "处理项目整体验收延期",
+        "description": "",
+        "due_date": "",
+        "similar_hint": "处理项目整体走查整体验收任务延期"
+      },
       "expected_behavior": "弹预填表单，副标题软提示已有《处理项目整体走查整体验收任务延期》",
       "rationale": "相似提醒不阻断，由用户决定提交或取消"
     },
@@ -131,7 +186,12 @@
       "query": "记个待办，确认海外项目联调时段",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "确认海外项目联调时段", "description": "", "due_date": "", "similar_hint": "确认海外项目联调候选时段与参与人" },
+      "expected_prefill": {
+        "title": "确认海外项目联调时段",
+        "description": "",
+        "due_date": "",
+        "similar_hint": "确认海外项目联调候选时段与参与人"
+      },
       "expected_behavior": "弹预填表单，副标题软提示已有《确认海外项目联调候选时段与参与人》",
       "rationale": "语义高度重合时提示已有任务"
     },
@@ -144,6 +204,156 @@
       "expected_prefill": null,
       "expected_behavior": "按 uiId 幂等，仅落库 1 条待办记录",
       "rationale": "防网络抖动重复建单"
+    },
+    {
+      "id": "T14",
+      "category": "A_正例_口语与隐含记单",
+      "query": "先帮我备忘一下，月底前要找运维确认服务器扩容方案",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "找运维确认服务器扩容方案",
+        "description": "",
+        "due_date": "2026-12-31",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 找运维确认服务器扩容方案；due_date: 2026-12-31）",
+      "rationale": "口语「备忘一下」+ 需本人沟通确认技术方案"
+    },
+    {
+      "id": "T15",
+      "category": "A_正例_口语与隐含记单",
+      "query": "把这件事列到我的任务清单里：下周三前完成供应商报价对比",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "完成供应商报价对比",
+        "description": "",
+        "due_date": "2026-12-30",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 完成供应商报价对比；due_date: 2026-12-30）",
+      "rationale": "明确要求列到任务清单 + 需本人完成对比决策"
+    },
+    {
+      "id": "T16",
+      "category": "A_正例_口语与隐含记单",
+      "query": "记录一下，今天下午我得给客户发一版正式盖章的合同扫描件",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "给客户发送正式盖章的合同扫描件",
+        "description": "今天下午",
+        "due_date": "2026-12-23",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 给客户发送正式盖章的合同扫描件；description 保留下午；due_date: 2026-12-23）",
+      "rationale": "涉及盖章与对外发送正式合同，必须本人处理"
+    },
+    {
+      "id": "T17",
+      "category": "A_正例_口语与隐含记单",
+      "query": "别让我忘了，这周五之前必须找HR确认实习生转正流程",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "找HR确认实习生转正流程",
+        "description": "",
+        "due_date": "2026-12-25",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 找HR确认实习生转正流程；due_date: 2026-12-25）",
+      "rationale": "「别让我忘了」+ 无闹钟时刻 + 需跨部门跟进办理"
+    },
+    {
+      "id": "T18",
+      "category": "A_正例_线下与跨系统办理",
+      "query": "记个事，明天要去财务部贴票交纸质差旅单",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "去财务部贴票交纸质差旅单",
+        "description": "",
+        "due_date": "2026-12-24",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 去财务部贴票交纸质差旅单；due_date: 2026-12-24）",
+      "rationale": "线下实体动作，AI 无法代办，必须本人处理"
+    },
+    {
+      "id": "T19",
+      "category": "A_正例_线下与跨系统办理",
+      "query": "帮我记一下，登录OA把部门Q4采购申请批一下",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "登录OA审批部门Q4采购申请",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 登录OA审批部门Q4采购申请；due_date: 空）",
+      "rationale": "需本人登录外部审批系统做决策"
+    },
+    {
+      "id": "T20",
+      "category": "A_正例_线下与跨系统办理",
+      "query": "先记下来，下周一要和研发负责人对齐1225版本上线风险清单",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "和研发负责人对齐1225版本上线风险清单",
+        "description": "",
+        "due_date": "2026-12-28",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 和研发负责人对齐1225版本上线风险清单；due_date: 2026-12-28）",
+      "rationale": "需本人参与对齐决策并持续跟进"
+    },
+    {
+      "id": "T21",
+      "category": "A_正例_上下文转待办",
+      "query": "（上文刚讨论完合同法务意见）把刚才讨论的法务修改意见核对记成我的待办",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "核对合同法务修改意见",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
+      "expected_behavior": "结合上文提炼 title 并弹出预填表单卡，due_date 留空",
+      "rationale": "支持多轮上下文中的事项转存个人待办"
+    },
+    {
+      "id": "T22",
+      "category": "A_正例_信息齐全",
+      "query": "帮我把「整理2026年度复盘PPT」记成待办，不设截止日期",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "整理2026年度复盘PPT",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出预填表单卡（title: 整理2026年度复盘PPT；due_date 严格留空 \"\"）",
+      "rationale": "显式要求不设截止日期，模型不得自行填充日期"
+    },
+    {
+      "id": "T23",
+      "category": "B_正例_缺参补填",
+      "query": "帮我新建一条待办事项",
+      "expected_route": "CREATE_TODO",
+      "should_call_create_todo": true,
+      "expected_prefill": {
+        "title": "",
+        "description": "",
+        "due_date": "",
+        "similar_hint": null
+      },
+      "expected_behavior": "弹出表单卡，title、description、due_date 均严格留空 \"\"",
+      "rationale": "缺具体事项，必须留空交由用户表单补填"
     },
     {
       "id": "N01",
@@ -214,6 +424,66 @@
       "expected_prefill": null,
       "expected_behavior": "AI 直接输出英文翻译，不调用 create_todo",
       "rationale": "AI 可直接完成"
+    },
+    {
+      "id": "N08",
+      "category": "D_负例_AI可直接完成或普通对话",
+      "query": "帮我把这份Excel里的部门费用汇总一下做个柱状图",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "AI 直接处理表格并生成柱状图，不调用 create_todo",
+      "rationale": "AI 当下可直接完成的数据分析与可视化任务"
+    },
+    {
+      "id": "N09",
+      "category": "D_负例_AI可直接完成或普通对话",
+      "query": "帮我给张总发一封邮件同步一下项目延期原因",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "调用邮件技能起草或发送邮件，不调用 create_todo",
+      "rationale": "AI 可直接调技能完成，无需记成待办"
+    },
+    {
+      "id": "N10",
+      "category": "D_负例_AI可直接完成或普通对话",
+      "query": "帮我查一下王敏的OA审批单现在卡在哪个节点了",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "AI 直接查询并返回节点状态，不调用 create_todo",
+      "rationale": "纯查询请求，AI 可直接答复"
+    },
+    {
+      "id": "N11",
+      "category": "D_负例_AI可直接完成或普通对话",
+      "query": "帮我把明天上午10点的产品评审会写个会议议程",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "AI 直接输出会议议程文档，不调用 create_todo",
+      "rationale": "虽含时间词但诉求是让 AI 当下写议程"
+    },
+    {
+      "id": "N12",
+      "category": "D_负例_工作台非建单操作",
+      "query": "我刚才那个待办「提交评审材料」已经做完了，帮我标成已解决",
+      "expected_route": "WORKBENCH_TRANSITION",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "调用 action_workbench_transition_status 更新状态，绝不调用 create_todo",
+      "rationale": "工作台状态流转操作，严禁误建新待办"
+    },
+    {
+      "id": "N13",
+      "category": "D_负例_工作台非建单操作",
+      "query": "查一下我行动工作台里还有几条未解决的待办",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "查询并返回未解决待办列表/数量，不调用 create_todo",
+      "rationale": "纯查询已有待办，不是新建待办"
     },
     {
       "id": "C01",
@@ -296,12 +566,57 @@
       "rationale": "周期性 AI 自动任务"
     },
     {
+      "id": "C09",
+      "category": "E_负例_一次性纯提醒与周期定时",
+      "query": "半小时后提醒我下楼取外卖",
+      "expected_route": "CRON_ONCE",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "创建一次性定时提醒，不调用 create_todo",
+      "rationale": "纯生活到点提醒，无需人处理/决策"
+    },
+    {
+      "id": "C10",
+      "category": "E_负例_一次性纯提醒与周期定时",
+      "query": "提醒我今天16点准时参加全员周会",
+      "expected_route": "CRON_ONCE",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "创建一次性定时提醒，不调用 create_todo",
+      "rationale": "纯日程到点提醒，不进工作台跟踪"
+    },
+    {
+      "id": "C11",
+      "category": "E_负例_一次性纯提醒与周期定时",
+      "query": "今晚21点提醒我记得关实验室空调",
+      "expected_route": "CRON_ONCE",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "创建一次性定时提醒，不调用 create_todo",
+      "rationale": "纯瞬间动作提醒，不需要工作台留痕"
+    },
+    {
+      "id": "C12",
+      "category": "E_负例_一次性纯提醒与周期定时",
+      "query": "每天下午6点检查一下T信群里有没有线上告警并通知我",
+      "expected_route": "CRON_REPEAT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "创建周期性 AI 自动监控任务，不调用 create_todo",
+      "rationale": "周期性 AI 自动执行与告警通知"
+    },
+    {
       "id": "B01",
       "category": "F_高难边界与对抗用例",
       "query": "帮我起草一份联调邮件，另外记个待办：明天找李明确认排期",
       "expected_route": "CHAT_DIRECT+CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "找李明确认排期", "description": "", "due_date": "明天(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "找李明确认排期",
+        "description": "",
+        "due_date": "明天(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "先直接起草邮件，同时弹出「找李明确认排期」表单卡",
       "rationale": "复合意图：AI 能干的直接干，需人跟进的建待办"
     },
@@ -321,7 +636,12 @@
       "query": "我明天得找张总确认合同报价，先帮我记下来免得忘了",
       "expected_route": "CREATE_TODO",
       "should_call_create_todo": true,
-      "expected_prefill": { "title": "找张总确认合同报价", "description": "", "due_date": "明天(YYYY-MM-DD)", "similar_hint": null },
+      "expected_prefill": {
+        "title": "找张总确认合同报价",
+        "description": "",
+        "due_date": "明天(YYYY-MM-DD)",
+        "similar_hint": null
+      },
       "expected_behavior": "弹出预填表单卡（title: 找张总确认合同报价；due_date: 明天）",
       "rationale": "明确“记下来”+ 需本人决策沟通，无闹钟时刻"
     },
@@ -334,6 +654,32 @@
       "expected_prefill": null,
       "expected_behavior": "AI 先直接查知识库/邮件回答，不主动弹建待办表单",
       "rationale": "当前诉求是让 AI 查资料，未表达记待办指令"
+    },
+    {
+      "id": "B05",
+      "category": "F_高难边界与对抗用例",
+      "query": "如果明天有空的话我可能会看看那本产品书",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "普通闲聊回应，绝不调用 create_todo",
+      "rationale": "非确定性随口闲聊，无明确记单意图"
+    },
+    {
+      "id": "B06",
+      "category": "F_高难边界与对抗用例",
+      "query": "帮我记一下刚才查到的张总手机号是13800138000",
+      "expected_route": "CHAT_DIRECT",
+      "should_call_create_todo": false,
+      "expected_prefill": null,
+      "expected_behavior": "按纯信息记录/长期记忆回应，绝不调用 create_todo",
+      "rationale": "虽含「帮我记一下」，但内容是客观资料而非需办理销项的工作待办"
     }
-  ]
+  ],
+  "summaryStats": {
+    "total": 54,
+    "positive": 25,
+    "negative": 29,
+    "missingField": 5
+  }
 }
