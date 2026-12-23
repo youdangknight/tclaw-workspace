@@ -847,9 +847,10 @@
           <div class="composer-wrap">
             <form class="composer-box" id="composer-form" data-prd="v1225-chat-create">
               <div class="quick-prompts" id="quick-prompts" hidden>
-                <button type="button" class="quick-prompt-chip" data-fill-prompt="提醒我周五17点提交评审材料">试试：提醒我周五17点提交评审材料</button>
+                <button type="button" class="quick-prompt-chip" data-fill-prompt="帮我记个待办：周五17点前提交评审材料">试试：帮我记个待办（信息全）</button>
                 <button type="button" class="quick-prompt-chip" data-fill-prompt="帮我记个待办">缺信息补填：帮我记个待办</button>
-                <button type="button" class="quick-prompt-chip" data-fill-prompt="提醒我处理整体验收延期">相似提醒：提醒我处理整体验收延期</button>
+                <button type="button" class="quick-prompt-chip" data-fill-prompt="帮我记一下处理项目整体验收延期">相似提醒：处理整体验收延期</button>
+                <button type="button" class="quick-prompt-chip" data-fill-prompt="提醒我下午3点喝水">纯提醒不建待办：提醒我下午3点喝水</button>
               </div>
               <textarea id="composer-input" placeholder="@ 指定技能和知识库， / 调用快捷指令"></textarea>
               <div class="composer-foot">
@@ -1334,7 +1335,7 @@
       $("btn-full-archive").hidden = !is1218;
       $("quick-prompts").hidden = !is1225;
       $("chat-welcome-tip").textContent = is1225
-        ? "可输入「提醒我周五17点提交评审材料」或「帮我记个待办」体验对话表单建待办，或点右侧工作台任务推进处理。"
+        ? "可输入「帮我记个待办：周五17点前提交评审材料」或「帮我记个待办」体验表单建待办；「提醒我下午3点喝水」等纯提醒将走一次性定时任务。"
         : "可点击右侧「行动工作台」卡片将任务带入对话处理。";
     }
 
@@ -2228,17 +2229,32 @@
     function parseTodoFromText(text) {
       const raw = (text || "").trim();
       if (!raw) return { kind: "chat" };
-      if (/^(每天|每周|每月|工作日|每[一二三四五六日天]|定期)/.test(raw) || /(每天|每周|每月|工作日).*(提醒|汇总|发送|生成)/.test(raw)) {
-        return { kind: "cron" };
+      if (/^(每天|每周|每月|工作日|每[一二三四五六日天]|定期)/.test(raw) || /(每天|每周|每月|工作日|每个工作日).*(提醒|汇总|发送|生成)/.test(raw)) {
+        return { kind: "cron_repeat" };
       }
-      const isConsult = /(怎么写|如何|为什么|是什么|帮我写|帮我查|？|\?)/.test(raw);
-      const triggers = ["提醒我", "帮我记", "记录一下", "记个待办", "添加待办", "我要做"];
-      if (isConsult && !triggers.some(k => raw.includes(k))) return { kind: "chat" };
-      if (!triggers.some(k => raw.includes(k))) return { kind: "chat" };
+      const explicitTodo = /(帮我记|记一下|记录一下|记个待办|添加待办|记一条待办|记成待办|加到.*待办|记下来|我要做)/.test(raw);
+      const isSimpleRemindAction = /(喝水|吃药|打卡|开会|拿快递|出门|下班|关电脑|休息|起身|睡觉|会议室)/.test(raw);
+      const isOneShotRemind = !explicitTodo && (
+        /(^\d+\s*(分钟|小时)后|^\d{1,2}[:点]\d{0,2}.*提醒)/.test(raw) ||
+        (/(提醒我|叫我)/.test(raw) && (isSimpleRemindAction || /(\d{1,2}[:点]\d{0,2}|明早|今晚|下午|上午|中午)/.test(raw)))
+      );
+      if (isOneShotRemind) {
+        return { kind: "cron_once" };
+      }
+      const isAiDirect = !explicitTodo && /(帮我写|写一份|翻译|总结|汇总|帮我查|获取.*消息|起草)/.test(raw);
+      if (isAiDirect) {
+        return { kind: "ai_direct" };
+      }
+      const isPastOrConsult = /(怎么写|如何|为什么|是什么|？|\?|已经提交|已办完|已发送)/.test(raw);
+      if (!explicitTodo || (isPastOrConsult && !/(待办|帮我记|记一下|记录一下)/.test(raw))) {
+        return { kind: "chat" };
+      }
 
       let clean = raw
-        .replace(/^(请)?(帮我)?(记录一下|记一下|提醒我|添加待办|记个待办|记个|记一件事)[:：，,\s]*/g, "")
+        .replace(/^(请)?(把|帮我|给我)?(记录一下|记一下|记一条待办|记个待办|添加待办|记个|记一件事|提醒我)[:：，,\s]*/g, "")
         .replace(/^我要做[:：，,\s]*/g, "")
+        .replace(/(先)?(帮我)?(记成待办|加到我的?待办里?|记下来免得忘了|记下来|这件事|这个事)$/g, "")
+        .replace(/[，,]\s*$/, "")
         .trim();
 
       if (!clean || /^(这个|一个|一条|个)?(待办|事项|事情|任务)?$/.test(clean)) {
@@ -2252,23 +2268,30 @@
         deadline = isoMatch[1];
         clean = clean.replace(isoMatch[1], "").trim();
       } else {
-        const dlMap = [
-          { re: /今天/, date: "2026-12-21" },
-          { re: /明天/, date: "2026-12-22" },
-          { re: /后天/, date: "2026-12-23" },
-          { re: /周五|星期五/, date: "2026-12-25" },
-          { re: /周四|星期四/, date: "2026-12-24" },
-          { re: /周三|星期三/, date: "2026-12-23" },
-          { re: /周二|星期二/, date: "2026-12-22" },
-          { re: /周一|星期一/, date: "2026-12-21" }
-        ];
-        for (const item of dlMap) {
-          const m = clean.match(item.re);
-          if (m) {
-            deadline = item.date;
-            timeHint += m[0];
-            clean = clean.replace(m[0], "").trim();
-            break;
+        const cnDateMatch = clean.match(/(\d{1,2})月(\d{1,2})日/);
+        if (cnDateMatch) {
+          deadline = `2026-${cnDateMatch[1].padStart(2, "0")}-${cnDateMatch[2].padStart(2, "0")}`;
+          clean = clean.replace(cnDateMatch[0], "").trim();
+        } else {
+          const dlMap = [
+            { re: /今天/, date: "2026-12-23" },
+            { re: /明天/, date: "2026-12-24" },
+            { re: /后天/, date: "2026-12-25" },
+            { re: /周五|星期五/, date: "2026-12-25" },
+            { re: /周四|星期四/, date: "2026-12-24" },
+            { re: /周三|星期三/, date: "2026-12-23" },
+            { re: /下周二/, date: "2026-12-29" },
+            { re: /周二|星期二/, date: "2026-12-29" },
+            { re: /周一|星期一/, date: "2026-12-28" }
+          ];
+          for (const item of dlMap) {
+            const m = clean.match(item.re);
+            if (m) {
+              deadline = item.date;
+              timeHint += m[0];
+              clean = clean.replace(m[0], "").trim();
+              break;
+            }
           }
         }
       }
@@ -2277,7 +2300,7 @@
         timeHint += clockMatch[1];
         clean = clean.replace(clockMatch[0], "").trim();
       }
-      clean = clean.replace(/^(前|去|在|之前|的时候)\s*/, "").trim();
+      clean = clean.replace(/^(前|去|在|之前|的时候|截止|要|得)\s*/, "").replace(/(截止|搞定)$/, "").trim();
       const title = clean;
       const description = timeHint ? `${timeHint}前${title || "完成该待办"}` : "";
 
@@ -2327,18 +2350,30 @@
             createdTodoId: ""
           }
         });
-      } else if (parsed.kind === "cron") {
+      } else if (parsed.kind === "cron_repeat") {
         state.messages.push({
           role: "ai",
           hideStep: true,
           text: "这是周期性提醒，将交由「定时任务」模块处理，不创建单次待办。"
+        });
+      } else if (parsed.kind === "cron_once") {
+        state.messages.push({
+          role: "ai",
+          hideStep: true,
+          text: "这是纯到点提醒（无需人工在工作台持续处理或决策），将交由「一次性定时任务」到点提醒，不创建待办。"
+        });
+      } else if (parsed.kind === "ai_direct") {
+        state.messages.push({
+          role: "ai",
+          hideStep: true,
+          text: "这类任务可直接由 AI 为你完成，无需创建人工待办，我直接为你处理。"
         });
       } else {
         state.messages.push({
           role: "ai",
           hideStep: has1225(),
           text: has1225()
-            ? "收到。如需要记录单次个人待办，可以直接说「提醒我周五17点提交评审材料」或「帮我记个待办」，我会在对话中弹出待办表单卡片供你确认或补填。"
+            ? "收到。如需要记录需本人处理的个人待办，可以说「帮我记个待办：周五17点前提交评审材料」或「帮我记个待办」；纯到点提醒将走一次性定时任务，AI 可直接完成的事会直接执行。"
             : "收到（当前版本支持从工作台将任务「添加到对话」后在会话里推进；对话直接创建待办将在 1225 版本接入）。"
         });
       }
